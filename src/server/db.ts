@@ -58,6 +58,12 @@ const SQLITE_SCHEMA = `
   create index if not exists events_day_type on events(day, type);
   create index if not exists events_type_at on events(type, at);
   create table if not exists login_attempts (key text primary key, failures integer not null, first_at integer not null, locked_until integer);
+  create table if not exists github_repos (id integer primary key, full_name text not null, meta text not null, details text, slug text, linked_to text,
+    first_seen_at integer not null, updated_at integer not null, gone_at integer);
+  create table if not exists github_sync_runs (id text primary key, trigger text not null, actor_name text, started_at integer not null, finished_at integer,
+    status text not null, published text, summary text, error text);
+  create index if not exists github_sync_runs_started on github_sync_runs(started_at desc);
+  create table if not exists github_sync_state (name text primary key, value text not null, expires_at integer, updated_at integer not null);
 `
 
 type Global = typeof globalThis & { __cmsSqlite?: DatabaseSync; __cmsPg?: Promise<Client> }

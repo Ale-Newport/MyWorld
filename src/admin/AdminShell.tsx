@@ -29,6 +29,8 @@ const NAV: { href: string; label: string; icon: IconName; match: RegExp; editor?
   { href: '/admin/world', label: 'World', icon: 'world', match: /^\/admin\/world/, editor: true },
   { href: '/admin/blog', label: 'Blog', icon: 'blog', match: /^\/admin\/blog/, deployed: true },
   { href: '/admin/analytics', label: 'Audience', icon: 'audience', match: /^\/admin\/analytics/, deployed: true },
+  { href: '/admin/design', label: 'Design', icon: 'design', match: /^\/admin\/design/ },
+  { href: '/admin/github', label: 'GitHub', icon: 'github', match: /^\/admin\/github/ },
   { href: '/admin/settings', label: 'Settings', icon: 'settings', match: /^\/admin\/settings/, deployed: true },
   { href: '/admin/settings', label: 'Site look', icon: 'media', match: /^\/admin\/settings/, editor: true },
 ]

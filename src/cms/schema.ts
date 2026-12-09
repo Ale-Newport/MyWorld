@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { isSafeHref, isSafeSrc } from './safe.ts'
 import { MOTION_COMPONENTS } from './motion.ts'
+import { DEFAULT_DESIGN, DESIGN_IDS } from '../designs/registry.ts'
 
 export { MOTION_COMPONENTS }
 
@@ -286,6 +287,8 @@ export const settings = z.object({
     leafParting: z.enum(['slow', 'standard', 'quick']).default('standard'),
     /** The typeface of the whole public site (see styles/typefaces.ts). */
     typeface: z.enum(['grotesk', 'inter-tight', 'hanken', 'instrument', 'schibsted', 'geist']).default('grotesk'),
+    /** The website's design (designs/registry.ts). Read it with resolveDesign(): documents published before it existed have none. */
+    design: z.enum(DESIGN_IDS).default(DEFAULT_DESIGN),
   }),
 })
 export type Settings = z.infer<typeof settings>

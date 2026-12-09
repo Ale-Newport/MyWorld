@@ -1,6 +1,5 @@
 import { Buffer } from 'node:buffer'
 import { env } from './env.ts'
-import { validateSite } from './site.ts'
 import type { SiteDocument } from '@/cms/schema'
 import { ValidationError } from './errors.ts'
 
@@ -23,6 +22,10 @@ import { ValidationError } from './errors.ts'
    fine-grained token with Contents: read and write on this one
    repository), GITHUB_REPO ("owner/name") and optionally
    GITHUB_BRANCH (default "main").
+
+   The daily GitHub synchronisation (server/github-sync) publishes
+   content/published/github.json the same way, with readRepoFile()
+   and commitFile().
    ============================================================ */
 
 export const SITE_FILE = 'content/published/site.json'
@@ -38,10 +41,12 @@ function target() {
 }
 
 export const githubConfigured = () => !!target()
+/** "owner/name@branch" the admin publishes to, or null. */
+export const githubTarget = () => { const t = target(); return t ? `${t.repo}@${t.branch}` : null }
 
 
-async function call(path: string, init: RequestInit & { token: string }) {
-  const { token, ...rest } = init
+async function call(path: string, init: RequestInit & { token: string; conflict?: string }) {
+  const { token, conflict, ...rest } = init
   const response = await fetch(`${api()}${path}`, {
     ...rest,
     headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'portfolio-admin', ...(rest.headers ?? {}) },
@@ -49,7 +54,7 @@ async function call(path: string, init: RequestInit & { token: string }) {
   if (!response.ok) {
     const detail = await response.text().catch(() => '')
     if (response.status === 401 || response.status === 403) throw new Error('GitHub refused the token. Check that GITHUB_TOKEN has not expired and can write this repository’s contents.')
-    if (response.status === 409 || response.status === 422) throw new Error('The site file changed on GitHub while you were publishing. Reload the admin and publish again.')
+    if (response.status === 409 || response.status === 422) throw new Error(conflict ?? 'The site file changed on GitHub while you were publishing. Reload the admin and publish again.')
     throw new Error(`GitHub answered ${response.status}: ${detail.slice(0, 200)}`)
   }
   return response.json() as Promise<Record<string, unknown>>
@@ -59,6 +64,7 @@ async function call(path: string, init: RequestInit & { token: string }) {
 export async function publishSettings(settings: unknown, actorName: string): Promise<{ commit: string; url: string }> {
   const t = target()
   if (!t) throw new ValidationError('Publishing from the web needs the GITHUB_TOKEN and GITHUB_REPO settings on the Worker. Until they are set, change settings in the editor on your own machine.')
+  const { validateSite } = await import('./site.ts')
   const file = `/repos/${t.repo}/contents/${SITE_FILE}`
   const current = await call(`${file}?ref=${encodeURIComponent(t.branch)}`, { token: t.token })
   const text = Buffer.from(String(current.content), 'base64').toString('utf8')
@@ -71,6 +77,50 @@ export async function publishSettings(settings: unknown, actorName: string): Pro
     method: 'PUT',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ message: `content: settings changed from the admin by ${actorName}`, content: Buffer.from(body, 'utf8').toString('base64'), sha: current.sha, branch: t.branch }),
+  })
+  const commit = result.commit as { sha: string; html_url: string }
+  return { commit: commit.sha, url: commit.html_url }
+}
+
+/** A file of the repository as it is on the branch now (text and blob sha), or null when there is none. */
+export async function readRepoFile(path: string): Promise<{ text: string; sha: string } | null> {
+  const t = target()
+  if (!t) throw new ValidationError('Publishing from the web needs the GITHUB_TOKEN and GITHUB_REPO settings on the Worker.')
+  const response = await fetch(`${api()}/repos/${t.repo}/contents/${path}?ref=${encodeURIComponent(t.branch)}`, {
+    headers: { authorization: `Bearer ${t.token}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'portfolio-admin' },
+  })
+  if (response.status === 404) { await response.text().catch(() => ''); return null }
+  if (!response.ok) {
+    await response.text().catch(() => '')
+    if (response.status === 401 || response.status === 403) throw new Error('GitHub refused the token. Check that GITHUB_TOKEN has not expired and can write this repository’s contents.')
+    throw new Error(`GitHub answered ${response.status} reading ${path}.`)
+  }
+  const body = (await response.json()) as { content?: string; sha?: string; download_url?: string | null; size?: number }
+  // The contents API leaves `content` empty for files over 1 MB: read those as raw bytes.
+  let text = body.content ? Buffer.from(body.content, 'base64').toString('utf8') : ''
+  if (!body.content && (body.size ?? 0) > 0) {
+    const raw = await fetch(`${api()}/repos/${t.repo}/contents/${path}?ref=${encodeURIComponent(t.branch)}`, {
+      headers: { authorization: `Bearer ${t.token}`, accept: 'application/vnd.github.raw+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'portfolio-admin' },
+    })
+    if (!raw.ok) throw new Error(`GitHub answered ${raw.status} reading ${path}.`)
+    text = await raw.text()
+  }
+  return { text, sha: String(body.sha) }
+}
+
+/**
+ * Commits one text file to the branch: `sha` is the blob it replaces (from readRepoFile), null for a new file. When
+ * the file changed on GitHub since it was read, GitHub refuses (409) and nothing is overwritten. Returns the commit.
+ */
+export async function commitFile({ path, content, message, sha }: { path: string; content: string; message: string; sha: string | null }): Promise<{ commit: string; url: string }> {
+  const t = target()
+  if (!t) throw new ValidationError('Publishing from the web needs the GITHUB_TOKEN and GITHUB_REPO settings on the Worker.')
+  const result = await call(`/repos/${t.repo}/contents/${path}`, {
+    token: t.token,
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    conflict: `${path} changed on GitHub while it was being published; the next run publishes again.`,
+    body: JSON.stringify({ message, content: Buffer.from(content, 'utf8').toString('base64'), ...(sha ? { sha } : {}), branch: t.branch }),
   })
   const commit = result.commit as { sha: string; html_url: string }
   return { commit: commit.sha, url: commit.html_url }

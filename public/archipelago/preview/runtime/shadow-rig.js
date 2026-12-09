@@ -136,6 +136,14 @@ export class ShadowRig{
  setSize(size){if(size===this.size)return;this.size=size;this.ix=this.iy=NaN;this.dirty=true;}
  /** Redraw on the next frame whatever else is true. */
  invalidate(){this.dirty=true;}
+ /** The sun has moved (runtime/atmosphere.js, the daylight cycle): `offset` is the new direction towards it (its length is ignored: the rig keeps its own
+  * distance). The texel grid is laid along the new axes and the map is redrawn on the next update. The atmosphere calls this only when the sun has turned
+  * a visible fraction of a degree, so shadows follow the sun in steps far below a texel's worth of motion at the caster. */
+ setDirection(offset){
+  this.dir.copy(offset).normalize();this.offset.copy(this.dir).multiplyScalar(this.length);
+  this.right.set(0,1,0).cross(this.dir).normalize();this.up.crossVectors(this.dir,this.right).normalize();
+  this.ix=this.iy=NaN;this.dirty=true;
+ }
  /** Frames of the shadow pass skipped between two redraws (1: every frame that needs one). */
  setEvery(n){this.every=Math.max(1,n|0);}
  /** Off: nothing is drawn and the sun's shadow is invisible (the shader variant stays, so no program is rebuilt). */

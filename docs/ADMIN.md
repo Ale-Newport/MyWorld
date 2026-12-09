@@ -7,7 +7,7 @@ The portfolio has its own content management. You can edit the website's text an
 | | Editor (your machine) | Deployed admin (the website's `/admin`) |
 | --- | --- | --- |
 | How to open it | `npm run dev`, then `localhost:3000` (it opens the editor) | `/admin` on the live site |
-| What it shows | Only what the deployed admin cannot do: **Website** (pages, projects, media, history), **World** and **Site images** (the favicon and share image, which come from the media library) | **Settings** and **Audience** only |
+| What it shows | Only what the deployed admin cannot do: **Website** (pages, projects, media, history), **World** and **Site images** (the favicon and share image, which come from the media library), plus **Design** and **GitHub** | **Settings**, **Blog**, **Audience**, **Design** and **GitHub** |
 | What **Publish** does | Writes the result into the repository (`content/published/site.json`, `public/media`, the world in `content/world`), commits it and pushes | Commits the settings to `content/published/site.json` on GitHub |
 | When visitors see it | After the host rebuilds from the push: a minute or two | The same |
 
@@ -15,7 +15,7 @@ The editor is an app, not the website: on your machine `/`, `/projects` and `/wo
 
 The deployed site has no content store. It is **prerendered at build** from the files in the repository, so visiting a page reads no database: Publish is a commit, and a deploy is what makes it live. The database (Supabase) only holds what the deployed admin needs: sessions, the audit log and the audience's events.
 
-The admin has four places:
+The admin has these places:
 
 | Place | Path | What it is for |
 | --- | --- | --- |
@@ -25,11 +25,13 @@ The admin has four places:
 | ↳ History | `/admin/history` | Every revision of the website and the world, restore, the activity log, storage clean-up, **Reload from git** |
 | **World** (editor only) | `/admin/world` | The world editor (map, 3D, terrain, test drive) inside the admin |
 | **Audience** | `/admin/analytics` | First-party, cookieless statistics: what was actually recorded |
+| **Design** | `/admin/design` | Which design the public site wears (Original or Atlas), with live previews of both; see [Design](#design) |
+| **GitHub** | `/admin/github` | The daily GitHub sync: status, history, **Sync now**, rules and per-project overrides; see [GitHub projects](#github-projects) |
 | **Settings** (deployed only) | `/admin/settings` | Title, description, typeface, navigation, world entrance, leaf transition, analytics. In the editor this place is **Site images**: the favicon and the share image |
 
 The website editor edits **content**, not layout. Where each section's text and animation sit, how big the type is and how everything adapts from a 320 px phone to a 3440 px ultrawide screen is the site's code; nothing in the admin can move, resize or restyle it. (The world editor is different: there, moving, rotating and scaling 3D objects and painting terrain is the point.)
 
-**Typeface.** Settings → Appearance → Typeface changes the type of the whole public site (text and labels): Space Grotesk (the site's own), or the free grotesques Inter Tight (close to Akzidenz-Grotesk), Hanken Grotesk (close to Neue Montreal), Instrument Sans and Schibsted Grotesk, or Geist (the previous type). All are open-licence and served from the site itself: only the chosen one is downloaded. The paid Akzidenz-Grotesk Pro and Neue Montreal are not offered. Like every setting it goes live on publish. The admin's own interface keeps Geist.
+**Typeface.** Settings → Appearance → Typeface changes the type of the whole public site (text and labels), in either design: Space Grotesk (the site's own), or the free grotesques Inter Tight (close to Akzidenz-Grotesk), Hanken Grotesk (close to Neue Montreal), Instrument Sans and Schibsted Grotesk, or Geist (the previous type). All are open-licence and served from the site itself: only the chosen one is downloaded. The paid Akzidenz-Grotesk Pro and Neue Montreal are not offered. Like every setting it goes live on publish. The admin's own interface keeps Geist.
 
 The admin is not linked from the public site. That is not what protects it; see [Security](#security).
 
@@ -284,6 +286,57 @@ It never collects:
 - browsers sending Do Not Track or Global Privacy Control
 
 A period with no visits says so. Nothing is estimated or filled in. Collection can be switched off in Settings, and when it is off, the collector refuses every event.
+
+## Design
+
+`/admin/design`. The public site can wear one of two designs; the choice applies to every visitor. How designs are built and served is in [docs/design/ATLAS.md](design/ATLAS.md).
+
+| Design | What it is |
+| --- | --- |
+| **Original** | The scroll-led story: the lit room, the garden, the section animations and the leaf transition into the island |
+| **Atlas** | The same content drawn as a statistical atlas: static plates that chart every project by field and year, selected work, client websites, career, tools and languages. No 3D, no scroll engine: only its own small scripts load |
+
+Each design has a card with a live preview of the homepage. **Look around** opens a larger, clickable preview where you can switch design and page; links you follow inside it stay in that design.
+
+- **Use Atlas** (or **Use Original**) changes the draft only. The card says *In the draft*; the live site does not change.
+- **Publish** applies it like any other setting: it is saved as a revision, published (a commit), and every visitor sees the new design once the site has rebuilt, a minute or two later.
+- **Restore** is the same move in the other direction. Switching never touches content, projects, media, section animations or the world, and *History* can bring back any earlier revision.
+- **Preview in this browser** (deployed admin only) shows the drafted design on the real public pages for this browser only, for 24 hours, with a note in the corner and **Leave preview**. Nobody else sees it. **Stop previewing** on the Design page ends it too.
+
+Light and dark mode stay the visitor's own choice in either design, and `/world` is the same island from both. In the editor on your machine the page previews always show the Original, because inline editing works on its sections; the Design page's own frames show both.
+
+---
+
+## GitHub projects
+
+`/admin/github` (deployed admin and editor). Every public repository of the GitHub account (the owner in `GITHUB_REPO`, or `GITHUB_SYNC_USER`) is read once a day and shown on the site; code in `src/server/github-sync`.
+
+**How it flows.**
+1. Cloudflare's Cron Trigger (`wrangler.jsonc`, every hour at minute 17 UTC) calls `worker.ts`, which makes one in-process request to `/api/internal/github-sync` with `CRON_SECRET`. Any other caller is refused.
+2. The route runs a sync when one is due: by the frequency set here (default every 24 hours), or at once when the last run stopped early.
+3. The sync lists the account's public repositories (`GET /users/{login}/repos`, which never returns a private one), with ETags, and reads the languages, README, latest release and root manifests only of repositories pushed since they were last read. Everything is kept in the database: `github_repos` (the snapshot, by GitHub's repository id), `github_sync_runs` (history and errors), `github_sync_state` (lease and state), and the settings document `github`.
+4. It builds the catalogue and, only when it differs from the published one, commits `content/published/github.json` with `GITHUB_TOKEN`. Workers Builds then rebuilds the site: **a change shows a few minutes after the sync** (the time a deploy takes). Visitors never cause a request to GitHub.
+
+In the editor (your machine, its own SQLite store) there is no scheduler: **Sync now** writes `content/published/github.json` in the checkout, and it goes live with your next commit and push.
+
+**Which repositories are projects.** Left out by default (each rule can be switched off on the page): forks, archived, empty, the `<login>/<login>` profile README, repositories with neither a description nor a README text, and names matching `homebrew-*`, `*.github.io`, `*-support`, `dotfiles`, `.github`. Per repository you can override the rules: **Always** or **Never**.
+
+**What a repository becomes.**
+- **Linked**: its URL is a handcrafted project's `repository` (or it was linked before a rename). The handcrafted project keeps every word, picture, page and world location; it only gains the repository's facts.
+- **Its own project** at `/projects/<slug>` (id `gh-<slug>`): title from the README's own title or the name, summary from the description (else the README's first paragraph), features verbatim from a README "Features" section, technologies only from languages, topics, manifests and the README's stack section, the first README picture, and the sanitised README on its page. Its address is given once and kept through renames.
+- **Group**: a fixed rule table (`GROUP_WORDS` in `extract.ts`: topics 3, topic words, technologies, description and name words 2, README introduction 1; at least 3 wins, else the main language). A handcrafted project is always filed by its own category (a `3d` one by its repository's evidence), unless you choose a group for it here.
+
+**Your changes win.** Per repository: featured, hidden from listings (its page still answers), the order of the GitHub projects, and overrides of the title, summary, group, live address, picture (an https address, or an upload in the deployed admin) and picture description. An override is never written by the sync; **Restore GitHub's value** removes it. Each save is a new version of the settings, is recorded in the activity log, and is published at once without asking GitHub.
+
+**When things go wrong.** A run that cannot list the account changes nothing and publishes nothing. A rate limit or a slow run stops early, keeps what it read, and the next hourly call goes on. A repository missing from the listing is checked by id before it leaves the site. A deleted, private or transferred repository leaves the site on the next run. Only one run at a time (a lease in the database). README text is treated as data: no HTML, script or `javascript:`/`data:` link survives (`sanitiseReadme`), and it is rendered as React elements, never as HTML.
+
+**Setting it up (deployed).**
+1. Apply `supabase/migrations/20261208000000_github_sync.sql` (`supabase db push`, or paste it into the SQL Editor).
+2. `npx wrangler secret put CRON_SECRET` with 32+ random characters (`openssl rand -base64 48`).
+3. If Settings does not publish yet: `npx wrangler secret put GITHUB_TOKEN` with a fine-grained token for **only** the site's repository (`GITHUB_REPO`), **Contents: Read and write**. Without it syncs are stored but never reach the site (the page says so). The site must redeploy on a push to `main` (Workers Builds).
+4. Optional: `npx wrangler secret put GITHUB_SYNC_TOKEN` with a fine-grained token, **Public repositories (read-only)**, no permissions. Without it the public API allows 60 requests an hour, and the first import takes a few hourly runs.
+5. Deploy. The cron trigger is in `wrangler.jsonc`; check that it is listed under the Worker's **Settings → Triggers**.
+6. Wait for the next hour (minute 17) and open `/admin/github`: **Scheduler: last call** must show a time. Until it does, scheduled syncs are not confirmed to run.
 
 ---
 

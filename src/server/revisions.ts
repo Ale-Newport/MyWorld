@@ -24,8 +24,8 @@ import { audit, type Actor } from './audit.ts'
    history is never rewritten.
    ============================================================ */
 
-/** The blog (server/blog.ts) is the one document the deployed site reads at request time. */
-export type DocId = 'site' | 'world' | 'blog'
+/** The blog (server/blog.ts) is the one document the deployed site reads at request time; `github` is the GitHub synchronisation's settings (server/github-sync). */
+export type DocId = 'site' | 'world' | 'blog' | 'github'
 
 export interface RevisionMeta {
   id: string

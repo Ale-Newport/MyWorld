@@ -1,0 +1,653 @@
+/* ============================================================
+   ATLAS — the home page's plates
+   ============================================================ */
+
+/* ---- the opening: the name beside the whole body of work ---------- */
+
+.opening {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gap);
+  row-gap: 40px;
+  padding: clamp(28px, 5vw, 72px) var(--margin) 0;
+}
+
+.masthead {
+  grid-column: 1 / span 4;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.name {
+  font-size: var(--t-display);
+  line-height: 0.92;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.role {
+  font-size: var(--t-h3);
+  line-height: 1.3;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  max-width: 24ch;
+  text-wrap: balance;
+}
+
+.summary {
+  color: var(--ink-2);
+  max-width: 44ch;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 18px;
+  font-size: var(--t-small);
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.facts dt {
+  color: var(--ink-3);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.chartPlate {
+  grid-column: 5 / -1;
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .masthead,
+  .chartPlate {
+    grid-column: 1 / -1;
+  }
+  .role,
+  .summary {
+    max-width: 60ch;
+  }
+}
+
+/* ---- Plate: every project, by year and field ----------------------- */
+
+.chartTitle {
+  text-wrap: balance;
+  font-size: var(--t-h3);
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--rule-strong);
+}
+
+.matrix {
+  display: grid;
+  margin-top: 4px;
+}
+
+.matrixRow {
+  display: contents;
+}
+
+.fieldName {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px 10px 0;
+  font-size: var(--t-small);
+  line-height: 1.25;
+  border-bottom: 1px solid var(--rule);
+}
+.fieldName small {
+  color: var(--ink-3);
+  font-size: inherit;
+  margin-left: auto;
+  padding-left: 8px;
+}
+
+.yearHead {
+  padding: 10px 6px 8px;
+  font-size: var(--t-micro);
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+}
+
+.cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 4px;
+  padding: 10px 8px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
+}
+
+.markLink {
+  width: var(--mark, 20px);
+  height: var(--mark, 20px);
+  flex: none;
+  background: var(--c);
+  transition: transform 90ms ease-out;
+}
+.markLink:hover,
+.markLink:focus-visible {
+  transform: scale(1.35);
+  outline-offset: 1px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Everything but the field under the pointer steps back. */
+.matrix:has(.markLink:hover) .markLink:not(:hover) {
+  opacity: 0.32;
+}
+
+.readout {
+  min-height: 3.2em;
+  margin-top: 14px;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+  max-width: var(--measure);
+}
+.readout b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.byYear {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .matrix,
+  .readout {
+    display: none;
+  }
+  .byYear {
+    display: grid;
+    gap: 0;
+    margin-top: 4px;
+  }
+  .yearRow {
+    display: grid;
+    grid-template-columns: 3.2em 1fr;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .yearRow > span {
+    font-size: var(--t-small);
+    color: var(--ink-3);
+    padding-top: 1px;
+  }
+  .yearMarks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    --mark: 19px;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 16px;
+  font-size: var(--t-small);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* ---- Plate: selected work ------------------------------------------ */
+
+.specimens {
+  display: grid;
+  margin-top: 8px;
+}
+
+.specimen {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gap);
+  row-gap: 22px;
+  align-items: start;
+  padding: clamp(28px, 3.6vw, 48px) 0;
+  border-bottom: 1px solid var(--rule);
+}
+.specimen:last-child {
+  border-bottom: 0;
+}
+
+/* A project's mark from the first plate, at the size of a legend key. */
+.key {
+  grid-column: 1 / span 2;
+  position: relative;
+  aspect-ratio: 1;
+  background: var(--c);
+  color: var(--on);
+  display: flex;
+  align-items: flex-end;
+  padding: 12px 12px 22px;
+  font-size: var(--t-small);
+  font-weight: 500;
+}
+
+/* The languages: hairline cuts in the key's own colour, one segment per language. */
+.langBar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  display: flex;
+  gap: 2px;
+  height: 4px;
+}
+.langBar i {
+  display: block;
+  background: currentColor;
+  min-width: 2px;
+}
+.langBar i:nth-child(2n) {
+  opacity: 0.5;
+}
+
+.specimenText {
+  grid-column: 3 / span 6;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.specimenTitle {
+  text-wrap: balance;
+  font-size: var(--t-h2);
+  line-height: 1.05;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.specimenTitle a {
+  text-decoration: none;
+}
+.specimenTitle a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.specimenLede {
+  font-size: 1.15rem;
+  line-height: 1.45;
+  max-width: 46ch;
+}
+
+.points {
+  display: grid;
+  gap: 6px;
+  max-width: 60ch;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.points li {
+  position: relative;
+  padding-left: 18px;
+}
+.points li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 7px;
+  height: 1.5px;
+  background: currentColor;
+}
+
+.specimenFacts {
+  grid-column: 9 / -1;
+  display: grid;
+  gap: 20px;
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 7px 18px;
+  font-size: var(--t-small);
+  padding-top: 12px;
+  border-top: 2px solid var(--ink);
+}
+.sheet dt {
+  color: var(--ink-3);
+}
+.sheet dd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr));
+  gap: 14px 18px;
+}
+.numbers div {
+  border-top: 1px solid var(--rule);
+  padding-top: 8px;
+}
+.numbers b {
+  display: block;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.numbers span {
+  font-size: var(--t-micro);
+  color: var(--ink-3);
+}
+
+.textLink {
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+}
+.textLink:hover {
+  text-decoration-thickness: 3px;
+}
+
+@media (max-width: 1100px) {
+  .key {
+    grid-column: 1 / span 2;
+  }
+  .specimenText {
+    grid-column: 3 / -1;
+  }
+  .specimenFacts {
+    grid-column: 3 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .key {
+    grid-column: 1 / -1;
+    aspect-ratio: auto;
+    height: 56px;
+    padding-bottom: 20px;
+  }
+  .specimenText,
+  .specimenFacts {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Plate: career ------------------------------------------------- */
+
+.timeline {
+  position: relative;
+  margin-top: 10px;
+}
+
+.ticks {
+  position: relative;
+  height: 34px;
+  border-bottom: 1px solid var(--rule);
+}
+.ticks span {
+  position: absolute;
+  bottom: 8px;
+  font-size: var(--t-micro);
+  color: var(--ink-3);
+  transform: translateX(6px);
+}
+.ticks span::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  bottom: -8px;
+  height: 8px;
+  border-left: 1px solid var(--rule);
+}
+
+.spanRow {
+  position: relative;
+  height: 74px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.spanBar {
+  position: absolute;
+  top: 14px;
+  height: 14px;
+  background: var(--ink);
+}
+.study {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.spanText {
+  position: absolute;
+  top: 34px;
+  font-size: var(--t-small);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.spanText b {
+  font-weight: 500;
+}
+.spanText span {
+  color: var(--ink-3);
+}
+.anchorEnd {
+  transform: translateX(-100%);
+  text-align: right;
+}
+
+.today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--f-ai-ml);
+  pointer-events: none;
+}
+.today span {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  white-space: nowrap;
+  font-size: var(--t-micro);
+  color: var(--f-ai-ml);
+  font-weight: 500;
+}
+
+.keyRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-top: 16px;
+  font-size: var(--t-small);
+}
+.keyRow span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.keyRow i {
+  display: inline-block;
+  width: 22px;
+  height: 10px;
+  background: var(--ink);
+}
+.keyRow i.study {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.careerList {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .timeline {
+    display: none;
+  }
+  .careerList {
+    display: grid;
+    margin-top: 8px;
+  }
+  .careerList li {
+    display: grid;
+    grid-template-columns: 12px 1fr;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .careerList i {
+    width: 12px;
+    height: 12px;
+    margin-top: 5px;
+    background: var(--ink);
+  }
+  .careerList i.study {
+    background: transparent;
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  .careerList b {
+    display: block;
+    font-weight: 500;
+  }
+  .careerList span {
+    color: var(--ink-3);
+    font-size: var(--t-small);
+  }
+}
+
+/* ---- Plate: tools -------------------------------------------------- */
+
+.toolGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 36px var(--gap);
+  margin-top: 28px;
+}
+
+.toolGroup h3 {
+  font-size: var(--t-body);
+  font-weight: 500;
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.tool {
+  display: grid;
+  grid-template-columns: minmax(0, 9.5em) 1fr 2em;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: var(--t-small);
+}
+.tool span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tool i {
+  display: block;
+  height: 8px;
+  background: var(--ink);
+  min-width: 2px;
+}
+.tool span:last-child {
+  text-align: right;
+  color: var(--ink-3);
+}
+
+/* ---- Plate: languages ---------------------------------------------- */
+
+.mix {
+  display: flex;
+  height: 64px;
+  margin-top: 28px;
+}
+.mix span {
+  height: 100%;
+  min-width: 2px;
+}
+
+.mixList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 4px var(--gap);
+  margin-top: 18px;
+}
+.mixList li {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--t-small);
+}
+.mixList i {
+  width: 14px;
+  height: 14px;
+}
+.mixList b {
+  font-weight: 500;
+}
+
+/* ---- client sites -------------------------------------------------- */
+
+.sites {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 36px var(--gap);
+  margin-top: clamp(24px, 3.4vw, 40px);
+}
+
+.siteLink {
+  display: grid;
+  gap: 10px;
+  text-decoration: none;
+}
+.siteShot {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: top;
+  background: var(--n1);
+  box-shadow: 0 0 0 1px var(--rule);
+}
+.siteLink:hover .siteShot {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.siteName {
+  font-weight: 500;
+}
+.siteLink:hover .siteName {
+  text-decoration: underline;
+}
+
+.palette {
+  display: flex;
+  gap: 2px;
+  margin-top: 8px;
+}
+.palette i {
+  width: 18px;
+  height: 8px;
+  box-shadow: inset 0 0 0 1px rgb(16 23 28 / 0.14);
+}

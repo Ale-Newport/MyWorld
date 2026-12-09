@@ -95,6 +95,8 @@ export interface FocusSpec {
   onPrev(): void
   onNext(): void
   onOpen(): void
+  /** The directory the bar opens (every project of the portfolio, focus-ui.js): the board's own projects mark those with a place on the island, and are the list when the site's cannot be had. */
+  directory?: { local: Array<{ id: string; slug?: string; title: string; year?: string; category?: string; summary?: string }> }
 }
 export interface FocusUi {
   warm?(): void
@@ -275,6 +277,7 @@ export class Projects {
       onPrev: () => this.step(-1),
       onNext: () => this.step(1),
       onOpen: () => this.openLink(),
+      directory: { local: this.items.map((p) => ({ id: p.id, slug: p.slug, title: p.title, year: p.year, category: p.category, summary: p.description })) },
     }
   }
 

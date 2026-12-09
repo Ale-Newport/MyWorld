@@ -30,7 +30,8 @@
       "analytics": true,
       "leafCharge": "standard",
       "leafParting": "standard",
-      "typeface": "grotesk"
+      "typeface": "grotesk",
+      "design": "original"
     }
   },
   "profile": {

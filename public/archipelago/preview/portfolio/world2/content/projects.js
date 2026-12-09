@@ -14,6 +14,7 @@ function toBoard(project) {
     const metric = project.metrics[0];
     return {
         id: project.id,
+        slug: project.slug,
         title: project.title,
         short: (project.shortTitle ?? project.title).toUpperCase(),
         year: project.year,

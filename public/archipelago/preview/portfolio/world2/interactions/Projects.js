@@ -122,6 +122,7 @@ export class Projects {
             onPrev: () => this.step(-1),
             onNext: () => this.step(1),
             onOpen: () => this.openLink(),
+            directory: { local: this.items.map((p) => ({ id: p.id, slug: p.slug, title: p.title, year: p.year, category: p.category, summary: p.description })) },
         };
     }
     get reader() { return this.readerPoint; }

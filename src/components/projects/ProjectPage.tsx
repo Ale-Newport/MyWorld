@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useEditing, useSite } from '@/cms/context'
 import { E } from '@/cms/editable'
 import { renderRich } from '@/cms/rich'
@@ -22,6 +22,12 @@ import { Arrow } from '@/components/ui/Arrow'
    bound to the entity, so an inline edit in the admin's preview
    edits the project itself — and with it the card, the universe
    node and the case-study overlay.
+
+   A project made from a GitHub repository (the daily sync) has no
+   sections of its own: the page route renders what the repository
+   says (features, facts, README) on the server and hands it in as
+   `github`, below the main column's content. Handcrafted projects
+   have none and look exactly as they always did.
    ============================================================ */
 
 function Section({ section, at }: { section: ProjectSection; at: string }) {
@@ -70,7 +76,7 @@ function useReducedMotionPreference() {
   return reduced
 }
 
-export function ProjectPage({ slug }: { slug: string }) {
+export function ProjectPage({ slug, github }: { slug: string; github?: ReactNode }) {
   const { projectBySlug, projects, techByProject, techById, profile } = useSite()
   const editing = useEditing()
   const reducedMotion = useReducedMotionPreference()
@@ -109,7 +115,8 @@ export function ProjectPage({ slug }: { slug: string }) {
 
       <div className={styles.body}>
         <div className={styles.main}>
-          <E cms="project.description" as="p" label="Description" bind={`${at}.description`} className={styles.lead}>{p.description}</E>
+          {/* A project made from a GitHub repository has one summary: the hero already says it, word for word. */}
+          {(editing || p.description !== p.shortDescription) && <E cms="project.description" as="p" label="Description" bind={`${at}.description`} className={styles.lead}>{p.description}</E>}
           {p.contribution && (
             <p className={styles.contribution}><span className={styles.label}>Contribution</span><E cms="project.contribution" label="Contribution" bind={`${at}.contribution`}>{p.contribution}</E></p>
           )}
@@ -133,6 +140,7 @@ export function ProjectPage({ slug }: { slug: string }) {
             </section>
           )}
           {p.sections.map((s, i) => <Section key={s.id} section={s} at={`${at}.sections.${i}`} />)}
+          {github}
         </div>
 
         <aside className={styles.side}>

@@ -3,7 +3,8 @@
   // The Worker that serves the whole site (OpenNext for Cloudflare). Build and
   // deploy with `npm run deploy`, or let Workers Builds run `npm run cf:build`.
   "name": "alejandro-newport-portfolio",
-  "main": ".open-next/worker.js",
+  // worker.ts serves every request through OpenNext's generated .open-next/worker.js and adds the cron handler below.
+  "main": "worker.ts",
   "compatibility_date": "2026-06-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
@@ -14,6 +15,9 @@
   // The repository the deployed admin commits its settings to (needs the GITHUB_TOKEN secret).
   "vars": { "GITHUB_REPO": "Ale-Newport/MyWorld" },
   "limits": { "cpu_ms": 30000 },
+  // Every hour at minute 17: worker.ts asks /api/internal/github-sync, which runs the GitHub synchronisation when it
+  // is due (the admin's frequency, default every 24 hours). Needs the CRON_SECRET secret.
+  "triggers": { "crons": ["17 * * * *"] },
   // Run the Worker near its database (Supabase) when most of a request is waiting on it.
   "placement": { "mode": "smart" },
   // Pooled connections to Supabase through Hyperdrive (session-mode pooler, port 5432; caching off, so a publish shows at once).

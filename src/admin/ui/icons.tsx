@@ -7,6 +7,8 @@ const paths = {
   world: <><circle cx="10" cy="10" r="7.25" /><path d="M2.75 10h14.5M10 2.75c2.2 2.3 2.2 12.2 0 14.5M10 2.75c-2.2 2.3-2.2 12.2 0 14.5" /></>,
   audience: <><path d="M3 16.5h14" /><path d="M5.5 14V9.5M10 14V5M14.5 14v-6.5" /></>,
   settings: <><path d="M4 5.5h12M4 10h12M4 14.5h12" /><circle cx="7.5" cy="5.5" r="1.6" fill="var(--a-panel, #fff)" /><circle cx="12.5" cy="10" r="1.6" fill="var(--a-panel, #fff)" /><circle cx="8.5" cy="14.5" r="1.6" fill="var(--a-panel, #fff)" /></>,
+  design: <><rect x="2.75" y="2.75" width="9" height="9" rx="1.25" /><rect x="8.25" y="8.25" width="9" height="9" rx="1.25" /></>,
+  github: <><circle cx="5.5" cy="4.75" r="1.75" /><circle cx="5.5" cy="15.25" r="1.75" /><circle cx="14.5" cy="7.25" r="1.75" /><path d="M5.5 6.5v7M14.5 9c0 3-4.5 2.5-8.25 5" /></>,
   pages: <><path d="M5.25 2.75h6.5l3 3v11.5h-9.5z" /><path d="M11.75 2.75v3h3M7.75 9.5h4.5M7.75 12.5h4.5" /></>,
   projects: <><rect x="3" y="3" width="6" height="6" rx="1.25" /><rect x="11" y="3" width="6" height="6" rx="1.25" /><rect x="3" y="11" width="6" height="6" rx="1.25" /><rect x="11" y="11" width="6" height="6" rx="1.25" /></>,
   media: <><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2" /><circle cx="7.25" cy="8" r="1.4" /><path d="m3.5 15 4.25-4 3 2.5 2.5-2 3.25 3" /></>,

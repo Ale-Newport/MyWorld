@@ -272,7 +272,10 @@ async function suiteDesktop(browser) {
   await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Shift+Tab')
   await page.evaluate(() => document.getElementById('world').focus())
   await page.keyboard.press('Shift+Tab')
-  ok(await page.evaluate(() => document.activeElement?.dataset?.act) === 'open', 'Shift+Tab from the world lands on the last button (Visit)')
+  // The bar's last button is "All projects" (the directory, runtime/project-directory.js), after Visit.
+  ok(await page.evaluate(() => document.activeElement?.dataset?.act) === 'dir', 'Shift+Tab from the world lands on the last button (All projects)')
+  await page.keyboard.press('Shift+Tab')
+  ok(await page.evaluate(() => document.activeElement?.dataset?.act) === 'open', 'Shift+Tab walks back to Visit')
   await page.evaluate(() => { window.__opened.length = 0 })
   await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Shift+Tab')
   ok(await page.evaluate(() => document.activeElement?.dataset?.act) === 'exit', 'Shift+Tab walks back to Back')
@@ -374,6 +377,9 @@ async function suiteRepeat(browser) {
     }
   })
   await park(page)
+  // The sun is held (runtime/atmosphere.js, the daylight cycle): as it moves, the shadow map takes in casters it had not drawn yet, and their first
+  // draw uploads their geometry, one now and then, cycles or not. That is the day, not the board; what is counted here is the board's.
+  await page.evaluate(() => window.__archipelago.atmosphere?.preview('morning'))
   // One full cycle first: lazy things (the bar, its stylesheet, a first sound) are allowed to appear once.
   await page.keyboard.press('KeyE'); await opened(page); await sleep(300); await page.keyboard.press('Escape'); await closed(page); await sleep(500)
   // The board builds each project theme's hardware the first time that project shows (bounded, by design): show them all once, so what the

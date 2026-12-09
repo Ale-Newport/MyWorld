@@ -43,6 +43,8 @@ Most portfolios are a page of cards. This one is two connected experiences that 
 | 🏝️ **Explorable island** | Ray-cast vehicle on Rapier physics, driving and flying, keyboard and touch controls, map travel, signs and labels that face the camera |
 | ⚡ **Fast** | Static pages from Cloudflare's edge; the island loads only when you go there. Time to drive fell from 8.1 s to 4.1 s and transfer from 28.5 MB to 12.9 MB in the last performance pass |
 | ✍️ **Git-backed CMS** | A local editor (pages → sections → text and animations, device previews, drafts and revisions) whose *Publish* commits and pushes content |
+| 🗺️ **Two designs** | The story, or *Atlas*: the same content as static plates that chart every project, role, tool and language. Chosen in the admin, previewed without touching the live site; only the active design's code is sent |
+| 🔄 **GitHub sync** | Public repositories become projects automatically once a day (server-side, rate-limit aware), with manual overrides that always win |
 | 📊 **Private analytics** | First-party audience statistics in the deployed admin; no third-party trackers |
 | 🔒 **Hardened admin** | scrypt hashes, `__Host-` session cookies, CSRF and same-origin checks, login throttling, byte-typed uploads |
 
@@ -77,7 +79,7 @@ Open **<http://localhost:3000>**.
 
 | Route | What you will see |
 | --- | --- |
-| `/` | The portfolio story |
+| `/` | The portfolio story (or the Atlas design, when that is the published one; add `?design=atlas` to see it) |
 | `/projects` | The project archive and case studies |
 | `/world` | The island (needs a browser with WebGL) |
 | `/blog`, `/contact` | The blog and the contact page |
@@ -125,6 +127,7 @@ flowchart LR
 | 3D | Three.js, React Three Fiber and drei for the room; a standalone ES-module runtime with Rapier for the island |
 | Content | A versioned site document (zod schema + migrations), revisions, drafts; published to `content/` in git |
 | Admin storage | SQLite + files locally; Supabase Postgres (via Hyperdrive) and private storage when deployed |
+| GitHub projects | A daily, server-side sync of the account's public repositories (Cloudflare Cron Trigger → `src/server/github-sync`) commits `content/published/github.json`; see the [admin guide](docs/ADMIN.md#github-projects) |
 | Hosting | OpenNext on Cloudflare Workers, static pages from Workers Static Assets |
 
 ## Repository guide

@@ -2,6 +2,7 @@ import type { Chapter, ChapterId, Project as LegacyProject, TechNode } from '@/c
 import type { Project, Section, SiteDocument, ToolboxDisplay } from './schema'
 import { CHAPTER_REQUIRES } from './chapters'
 import { resolveAnimation, type AnimatedSection, type SectionAnimationSettings } from '@/sections/catalog'
+import { projectFromRepo, readCatalog, techKey, type CatalogRepo, type LightCatalog } from './catalog'
 
 /* ============================================================
    WHAT THE PAGES READ
@@ -77,6 +78,10 @@ export interface SiteContent {
   animations: Record<AnimatedSection, SectionAnimationSettings>
   journeys: Record<'home' | 'projects', JourneyView>
   chapterById: Record<string, Chapter>
+  /** The GitHub catalogue as published (content/published/github.json, without READMEs), or null. */
+  catalog: LightCatalog | null
+  /** GitHub's facts for a project, by site project id: handcrafted projects linked to a repository and the projects made from one. */
+  repoByProject: Record<string, CatalogRepo>
 }
 
 function chaptersOf(journey: SiteDocument['journeys']['home'], doc: SiteDocument): Chapter[] {
@@ -103,15 +108,49 @@ function chaptersOf(journey: SiteDocument['journeys']['home'], doc: SiteDocument
     }))
 }
 
+/**
+ * The GitHub catalogue merged with the handcrafted projects. A repository linked to a handcrafted project only lends it its
+ * facts; one without becomes a project of its own, after the handcrafted ones (in the catalogue's order), and never takes a
+ * handcrafted project's id or address. Its technologies are counted on the Tech Toolbox where a tool has the same name.
+ */
+function withCatalog(doc: SiteDocument) {
+  const catalog = readCatalog(doc)
+  const repoByProject: Record<string, CatalogRepo> = {}
+  if (!catalog) return { catalog, repoByProject, projects: doc.projects, evidence: new Map<string, string[]>() }
+  const ids = new Set(doc.projects.map((p) => p.id))
+  const slugs = new Set(doc.projects.map((p) => p.slug))
+  const after = doc.projects.reduce((m, p) => Math.max(m, p.order), 0) + 1
+  const made: Project[] = []
+  for (const repo of catalog.repos) {
+    if (ids.has(repo.projectId)) { if (repo.linked) repoByProject[repo.projectId] = repo; continue }
+    if (slugs.has(repo.slug)) continue
+    ids.add(repo.projectId)
+    slugs.add(repo.slug)
+    made.push(projectFromRepo(repo, after + repo.order) as Project)
+    repoByProject[repo.projectId] = repo
+  }
+  const tools = new Map<string, string>()
+  for (const n of doc.techNodes) { tools.set(techKey(n.id), n.id); tools.set(techKey(n.name), n.id) }
+  const evidence = new Map<string, string[]>()
+  for (const p of made) {
+    for (const id of new Set(p.technologies.map((t) => tools.get(techKey(t))).filter((t): t is string => !!t))) {
+      evidence.set(id, [...(evidence.get(id) ?? []), p.id])
+    }
+  }
+  return { catalog, repoByProject, projects: made.length ? [...doc.projects, ...made] : doc.projects, evidence }
+}
+
 /** `preview`: the admin's draft preview also resolves draft projects by slug (never archived ones), so they can be reviewed before publishing. */
 export function deriveSite(doc: SiteDocument, { preview = false }: { preview?: boolean } = {}): SiteContent {
-  const live = doc.projects.filter((p) => p.status === 'published' || (preview && p.status === 'draft')).sort((a, b) => a.order - b.order) as (LegacyProject & Project)[]
+  const merged = withCatalog(doc)
+  const techNodesOf = merged.evidence.size ? doc.techNodes.map((n) => (merged.evidence.has(n.id) ? { ...n, evidence: [...n.evidence, ...merged.evidence.get(n.id)!] } : n)) : doc.techNodes
+  const live = merged.projects.filter((p) => p.status === 'published' || (preview && p.status === 'draft')).sort((a, b) => a.order - b.order) as (LegacyProject & Project)[]
   const listed = live.filter((p) => !p.hidden && p.status === 'published')
   const ids = new Set(live.map((p) => p.id))
   const onWall = new Set(live.filter((p) => !p.hidden).map((p) => p.id))
   const toolboxSection = doc.journeys.home.sections.find((s) => s.id === 'toolbox')
   const toolbox: ToolboxDisplay = { showCounts: toolboxSection?.toolbox?.showCounts ?? true, showNames: toolboxSection?.toolbox?.showNames ?? true }
-  const techNodes: ToolboxTech[] = doc.techNodes.map((n) => {
+  const techNodes: ToolboxTech[] = techNodesOf.map((n) => {
     const evidence = n.evidence.filter((e) => onWall.has(e))
     return {
       ...n,
@@ -122,7 +161,7 @@ export function deriveSite(doc: SiteDocument, { preview = false }: { preview?: b
     }
   })
   const techByProject: Record<string, string[]> = {}
-  for (const n of doc.techNodes) for (const p of n.evidence) if (ids.has(p)) (techByProject[p] ??= []).push(n.id)
+  for (const n of techNodesOf) for (const p of n.evidence) if (ids.has(p)) (techByProject[p] ??= []).push(n.id)
   const sectionById = (id: string) => doc.journeys.home.sections.find((s) => s.id === id) ?? doc.journeys.projects.sections.find((s) => s.id === id)
   const animations = {
     about: resolveAnimation('about', sectionById('about')?.animation),
@@ -158,5 +197,7 @@ export function deriveSite(doc: SiteDocument, { preview = false }: { preview?: b
       projects: { id: 'projects', path: '/projects', title: doc.journeys.projects.title, label: doc.journeys.projects.label, chapters: projects, sections: doc.journeys.projects.sections.filter((s) => !s.hidden) },
     },
     chapterById: Object.fromEntries([...home, ...projects].map((c) => [c.id, c])),
+    catalog: merged.catalog,
+    repoByProject: merged.repoByProject,
   }
 }

@@ -215,3 +215,11 @@ html body.studio-admin .studio-drawer-toggle { display: none; }
   html body.studio-admin #world-status,
   html body.studio-admin #welcome { display: none; }
 }
+
+/* ---- the Environment panel (runtime/environment-panel.js) ----------- */
+#inspector #environment-properties .field.env-range { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+#inspector #environment-properties .env-range input[type="range"] { grid-column: 1 / -1; width: 100%; max-width: none; }
+#inspector #environment-properties .env-range output { font-variant-numeric: tabular-nums; }
+#inspector #environment-properties .env-preview { margin-bottom: 6px; }
+#inspector #environment-properties #env-status { min-height: 1.6em; }
+html body.studio-admin #environment-properties .env-range output { color: var(--s-ink); }

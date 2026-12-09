@@ -160,6 +160,8 @@ export function WorldAdmin() {
               <details className="a-menu">
                 <summary className="btn btn-sm">More<Icon name="chevron" size={14} /></summary>
                 <div className="a-menu-list" role="menu">
+                  {/* The studio's Environment panel: time of day, light, wind, leaves and ground detail (worldVariant.environment, saved with the draft). */}
+                  <button type="button" role="menuitem" onClick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); studio('archipelago:environment') }} disabled={!ready}>Environment &amp; daylight</button>
                   <button type="button" role="menuitem" onClick={() => void validate()} disabled={busy !== null}>{busy === 'validate' ? 'Checking…' : 'Check the draft'}</button>
                   <button type="button" role="menuitem" onClick={exportFiles} disabled={!draft}>Export world files</button>
                   <button type="button" role="menuitem" onClick={() => fileInput.current?.click()} disabled={busy !== null}>{busy === 'import' ? 'Importing…' : 'Import world files…'}</button>

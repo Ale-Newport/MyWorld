@@ -2,6 +2,7 @@ import { audit, type Actor } from './audit.ts'
 import { db } from './db.ts'
 import { deleteObjects, listObjects } from './storage.ts'
 import { blogMediaIds } from './blog.ts'
+import { githubMediaIds } from './github-sync/store.ts'
 
 /* ============================================================
    THE OLD CONTENT STORE
@@ -20,9 +21,14 @@ import { blogMediaIds } from './blog.ts'
    events stay — and so does the blog, which lives in the same tables
    on purpose (server/blog.ts): its document, its revisions and every
    picture any version of it uses are neither counted nor removed.
+   The same goes for `github`, the GitHub synchronisation's settings
+   (server/github-sync), and the pictures they use.
    ============================================================ */
 
 const BLOG = 'blog'
+const GITHUB = 'github'
+/** Media ids the documents that stay refer to. */
+const keptMedia = async () => [...new Set([...(await blogMediaIds()), ...(await githubMediaIds())])]
 /** A stored upload is "media/<id>.<ext>". */
 const mediaIdOf = (key: string) => /^media\/([a-z0-9]{20})\./.exec(key)?.[1] ?? null
 
@@ -46,10 +52,10 @@ export interface LegacyStats {
 
 export async function legacyStats(): Promise<LegacyStats> {
   const d = await db()
-  const keep = [...(await blogMediaIds())]
+  const keep = await keptMedia()
   const notKept = keep.length ? ` where id not in (${placeholders(keep.length)})` : ''
-  const revisions = await d.get<{ n: number; bytes: number }>('select count(*) n, coalesce(sum(size), 0) bytes from revisions where doc_id <> ?', [BLOG])
-  const documents = await d.get<{ n: number }>('select count(*) n from documents where id <> ?', [BLOG])
+  const revisions = await d.get<{ n: number; bytes: number }>('select count(*) n, coalesce(sum(size), 0) bytes from revisions where doc_id not in (?, ?)', [BLOG, GITHUB])
+  const documents = await d.get<{ n: number }>('select count(*) n from documents where id not in (?, ?)', [BLOG, GITHUB])
   const media = await d.get<{ n: number }>(`select count(*) n from media${notKept}`, keep)
   const files = await oldFiles(new Set(keep))
   return {
@@ -66,12 +72,12 @@ export async function legacyStats(): Promise<LegacyStats> {
 export async function clearLegacy(actor: Actor): Promise<LegacyStats> {
   const before = await legacyStats()
   const d = await db()
-  const keep = [...(await blogMediaIds())]
+  const keep = await keptMedia()
   // Files first: if it stops half way, the rows still say what is left to remove.
   const files = await oldFiles(new Set(keep))
   await deleteObjects(files.map((o) => o.key))
-  await d.run('delete from revisions where doc_id <> ?', [BLOG])
-  await d.run('delete from documents where id <> ?', [BLOG])
+  await d.run('delete from revisions where doc_id not in (?, ?)', [BLOG, GITHUB])
+  await d.run('delete from documents where id not in (?, ?)', [BLOG, GITHUB])
   await d.run(`delete from media${keep.length ? ` where id not in (${placeholders(keep.length)})` : ''}`, keep)
   await audit(actor, 'maintenance', { detail: `Removed the old content store: ${before.revisions} revision(s), ${before.media} media item(s), ${before.files} file(s), ${(before.fileBytes / 1e6).toFixed(1)} MB` })
   return before

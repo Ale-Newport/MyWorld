@@ -53,6 +53,7 @@ export function SettingsAdmin() {
             <h2>Appearance</h2>
             <ColorInput path="settings.themeColor" label="Browser theme colour" optional={false} />
             <SelectInput path="settings.options.typeface" fallback="grotesk" label="Typeface" options={TYPEFACES.map((t) => ({ value: t, label: TYPEFACE_INFO[t].label }))} hint={TYPEFACE_INFO[resolveTypeface(s.options.typeface)].note} />
+            <p className="a-sub" style={{ fontSize: 12.5 }}>The typeface is shared by every design. Which design the website wears is chosen on the <a href="/admin/design">Design</a> page.</p>
           </section>
           <section className="card stack">
             <h2>Navigation</h2>

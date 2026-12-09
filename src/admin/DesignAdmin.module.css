@@ -1,0 +1,75 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+}
+
+.card {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.card[data-chosen] {
+  outline: 2px solid var(--a-accent);
+  outline-offset: -2px;
+}
+
+.cardBody {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px 18px;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cardHead h2 {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: var(--a-sunk);
+  border-bottom: 1px solid var(--a-line);
+}
+.frame iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.frame[data-interactive] {
+  border: 1px solid var(--a-line);
+  border-radius: 8px;
+}
+.frame[data-interactive] iframe {
+  pointer-events: auto;
+}
+
+.inspector {
+  margin-top: 16px;
+}
+
+.inspectHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.inspectHead h2 {
+  margin: 0;
+  margin-right: auto;
+}

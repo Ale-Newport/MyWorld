@@ -17,6 +17,13 @@ import { THEME_KEY } from '@/components/site/theme-script'
    the visitor's own theme — their choice, else their system's —
    and each change is announced (`site:theme`), so whatever paints
    in JavaScript draws itself again.
+
+   This is the page's UI theme only. It is separate from the
+   island's 3D lighting: the time-of-day cycle in the world
+   (sunrise to sunset and back, never night) lives in
+   public/archipelago/preview/runtime/daylight.js and
+   atmosphere.js, inside the iframe, and neither side reads or
+   changes the other.
    ============================================================ */
 
 export function Daylight() {

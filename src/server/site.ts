@@ -10,6 +10,7 @@ import { SYSTEM, type Actor } from './audit.ts'
 import { currentSession } from './auth/guard.ts'
 import { EDITOR } from './mode.ts'
 import { ValidationError } from './auth/guard.ts'
+import { lightCatalog } from './catalog.ts'
 
 /* ============================================================
    SITE CONTENT ACCESS
@@ -32,6 +33,11 @@ import { ValidationError } from './auth/guard.ts'
    published pointer is one query (revisions.publishedRevision),
    and on an isolate that has not parsed any document yet it
    brings the content along, so a cold start needs no second one.
+
+   The document the pages get also carries `catalog`: the GitHub
+   catalogue (content/published/github.json, without READMEs),
+   which cms/derive.ts merges with the handcrafted projects. It is
+   never stored with the document: it is attached on the way out.
    ============================================================ */
 
 const parsed = new Map<string, SiteDocument>()
@@ -51,6 +57,17 @@ async function documentOf(revisionId: string, content?: string | null): Promise<
   return parse(revisionId, content !== undefined ? content : (await readRevision(revisionId))?.content)
 }
 
+/** The document with the GitHub catalogue attached (a copy: cached documents are never changed). */
+const attached = new WeakMap<SiteDocument, SiteDocument>()
+function withCatalog(doc: SiteDocument): SiteDocument {
+  let copy = attached.get(doc)
+  if (!copy) {
+    copy = { ...doc, catalog: lightCatalog() } as SiteDocument
+    attached.set(doc, copy)
+  }
+  return copy
+}
+
 /** What the repository publishes: content/published/site.json, written by the editor's Publish. */
 let seedCache: SiteDocument | null = null
 const seedDoc = () => (seedCache ??= migrateSiteDocument<SiteDocument>(structuredClone(snapshot)))
@@ -65,13 +82,14 @@ async function readPublishedSite(): Promise<{ doc: SiteDocument; revision: Revis
 
 export const publishedSite = cache(async (): Promise<{ doc: SiteDocument; revision: RevisionMeta | null }> => {
   // The deployed site is the committed file, with no store to read or to break.
-  if (!EDITOR) return { doc: seedDoc(), revision: null }
+  if (!EDITOR) return { doc: withCatalog(seedDoc()), revision: null }
   try {
-    return await readPublishedSite()
+    const { doc, revision } = await readPublishedSite()
+    return { doc: withCatalog(doc), revision }
   } catch (error) {
     // A broken store must not take the public site down: fall back to the migrated seed.
     console.error('[site] could not read the published document; serving the seed', error)
-    return { doc: seedDoc(), revision: null }
+    return { doc: withCatalog(seedDoc()), revision: null }
   }
 })
 
@@ -94,7 +112,7 @@ export const loadSite = cache(async (): Promise<{ doc: SiteDocument; preview: bo
   } catch {
     preview = false
   }
-  if (preview && (await currentSession())) return { doc: (await draftSite()).doc, preview: true }
+  if (preview && (await currentSession())) return { doc: withCatalog((await draftSite()).doc), preview: true }
   return { doc: (await publishedSite()).doc, preview: false }
 })
 

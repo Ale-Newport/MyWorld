@@ -133,8 +133,8 @@ export function hitMargins(ordered,reach=9){
  }
 }
 export class WorldAtlas{
- constructor({renderer,scene,root,sun,getPlayer,getMarkers,onOpen=()=>{},onClose=()=>{},onTravel=null,canTravel=()=>true,title='Archipiélago',autoWarm=true}){
-  Object.assign(this,{renderer,scene,root,sun,getPlayer,getMarkers,onOpen,onClose,onTravel,canTravel});this.isOpen=false;this.photo=null;this.view={zoom:1,cx:0,cy:0};this.detailTimer=0;this.disposers=[];this.pinEls=[];this.suppressUntil=0;this.travelling=false;this.gen=0;this.openGen=0;this.frameBounds=null;this.places=null;this.detailInfo=null;this.front=0;this.viewChanged=0;this.raf=0;this.pumping=false;
+ constructor({renderer,scene,root,sun,light=null,getPlayer,getMarkers,onOpen=()=>{},onClose=()=>{},onTravel=null,canTravel=()=>true,title='Archipiélago',autoWarm=true}){
+  Object.assign(this,{renderer,scene,root,sun,light,getPlayer,getMarkers,onOpen,onClose,onTravel,canTravel});this.isOpen=false;this.photo=null;this.view={zoom:1,cx:0,cy:0};this.detailTimer=0;this.disposers=[];this.pinEls=[];this.suppressUntil=0;this.travelling=false;this.gen=0;this.openGen=0;this.frameBounds=null;this.places=null;this.detailInfo=null;this.front=0;this.viewChanged=0;this.raf=0;this.pumping=false;
   const link=el('link',{rel:'stylesheet',href:new URL('./atlas.css',import.meta.url).href});document.head.append(link);this.disposers.push(()=>link.remove());
   this.preview=el('canvas',{class:'atlas-preview','aria-hidden':'true'});this.base=el('canvas',{class:'atlas-base','aria-hidden':'true'});this.details=[el('canvas',{class:'atlas-detail','aria-hidden':'true',hidden:true}),el('canvas',{class:'atlas-detail','aria-hidden':'true',hidden:true})];
   this.plane=el('div',{class:'atlas-plane'},this.preview,this.base,...this.details);this.pins=el('div',{class:'atlas-pins',role:'group'});
@@ -214,11 +214,14 @@ export class WorldAtlas{
    // One sun frustum for every band of every photograph of this world: no seams, and the shadow map is drawn once (the bands that follow reuse it).
    const ax=(sunBounds.minX+sunBounds.maxX)/2,az=(sunBounds.minZ+sunBounds.maxZ)/2,half=Math.max(sunBounds.maxX-sunBounds.minX,sunBounds.maxZ-sunBounds.minZ)*.72;
    sun.position.set(ax-90,160,az+90);sun.target.position.set(ax,0,az);sun.target.updateMatrixWorld();Object.assign(c,{left:-half,right:half,top:half,bottom:-half,far:600});c.updateProjectionMatrix();}
-  shadows.autoUpdate=fresh;shadows.needsUpdate=false;this.scene.fog=null;this.output??=new OutputPass();
+  shadows.autoUpdate=fresh;shadows.needsUpdate=false;this.output??=new OutputPass();
+  // In plain midday light and without haze, whatever time of day the island is at (runtime/atmosphere.js): the hook pushes the fog away rather than removing it, so the
+  // photograph draws with the programs the island already has. Without one (tests, tools), the fog is taken away for the photograph.
+  const daylight=this.light?.()??null;if(!daylight)this.scene.fog=null;
   // Off screen, three skips tone mapping and the sRGB transfer; OutputPass applies the
   // renderer's own, so the photograph has the colours the player sees.
   try{r.setRenderTarget(hdr);r.clear();r.render(this.scene,cam);this.output.render(r,target,hdr);}
-  finally{r.setRenderTarget(previous);this.scene.fog=fog;shadows.autoUpdate=keep.auto;shadows.needsUpdate=keep.need;if(sun){sun.position.copy(saved.p);sun.target.position.copy(saved.t);sun.target.updateMatrixWorld();const c=sun.shadow.camera;Object.assign(c,saved.c);c.updateProjectionMatrix();}}
+  finally{r.setRenderTarget(previous);this.scene.fog=fog;daylight?.();shadows.autoUpdate=keep.auto;shadows.needsUpdate=keep.need;if(sun){sun.position.copy(saved.p);sun.target.position.copy(saved.t);sun.target.updateMatrixWorld();const c=sun.shadow.camera;Object.assign(c,saved.c);c.updateProjectionMatrix();}}
  }
  /** A photograph of `rect` in one piece, synchronously, as ImageData: for tools that want a region of the world from above (scripts/qa/world-photo.mjs). The map itself uses shoot(). */
  render(rect,width,height){
@@ -435,7 +438,7 @@ export class WorldAtlas{
   try{
    for(let i=0;i<reps.length;){
     await this.tick();const t0=performance.now(),budget=this.urgent?10:3.5,previous=r.getRenderTarget(),fog=scene.fog;
-    r.setRenderTarget(rt);scene.fog=null;
+    r.setRenderTarget(rt);if(!this.light)scene.fog=null;
     try{while(i<reps.length&&performance.now()-t0<budget){for(const material of r.compile(reps[i++],cam,scene)){const program=r.properties.get(material).currentProgram;if(program)programs.add(program);}}}
     finally{scene.fog=fog;r.setRenderTarget(previous);}
    }

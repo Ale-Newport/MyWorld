@@ -1,0 +1,40 @@
+/* A repository's README on its project page: elements from cms/markdown, styled from outside, in the project page's
+   type (ProjectPage.module.css) — a reading measure, one rhythm between blocks, pictures and code kept in the column. */
+.facts { margin: 0; font-family: var(--font-mono); font-size: var(--fs-nano); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.languages { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; font-size: var(--fs-small); color: var(--text-secondary); }
+.share { font-family: var(--font-mono); font-size: var(--fs-nano); color: var(--text-muted); }
+.source { margin: 0; font-size: var(--fs-nano); color: var(--text-muted); }
+.source a { color: inherit; text-decoration: underline; text-decoration-thickness: var(--hair); text-underline-offset: 0.22em; }
+
+.readme {
+  min-width: 0;
+  max-width: 66ch;
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  color: var(--text-secondary);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+  padding-top: var(--sp-4);
+  border-top: var(--hair) solid var(--border);
+}
+.readme > * + * { margin-top: 1.1em; }
+.readme > :first-child { margin-top: 0; }
+.readme h3, .readme h4, .readme h5, .readme h6 { color: var(--text-primary); text-wrap: balance; }
+.readme > h3 { margin-top: 1.8em; font-size: clamp(1.15rem, 1rem + 0.6vw, 1.45rem); font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; }
+.readme > h4, .readme > h5, .readme > h6 { margin-top: 1.8em; font-family: var(--font-mono); font-size: var(--fs-nano); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+.readme > h3 + *, .readme > h4 + * { margin-top: 0.6em; }
+.readme strong { font-weight: 600; color: var(--text-primary); }
+.readme a { color: var(--text-primary); text-decoration: underline; text-decoration-thickness: var(--hair); text-decoration-color: var(--border-strong); text-underline-offset: 0.22em; }
+.readme a:hover { color: var(--project-ink); text-decoration-color: currentColor; }
+.readme img { display: block; max-width: 100%; height: auto; border: var(--hair) solid var(--border); }
+.readme p:has(> img:only-child) img { margin-inline: auto; }
+.readme code { padding: 0.08em 0.35em; font-family: var(--font-geist-mono), ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.84em; background: var(--bg-secondary); border: var(--hair) solid var(--border); color: var(--text-primary); }
+.readme pre { overflow-x: auto; padding: 0.9rem 1.1rem; background: var(--bg-secondary); border: var(--hair) solid var(--border); font-size: 0.82rem; line-height: 1.6; white-space: pre; overscroll-behavior-x: contain; }
+.readme pre code { padding: 0; background: none; border: 0; font-size: inherit; }
+.readme ul, .readme ol { padding-left: 1.5em; }
+.readme ul { list-style: disc; }
+.readme ol { list-style: decimal; }
+.readme li + li, .readme li > ul, .readme li > ol { margin-top: 0.4em; }
+.readme li::marker { color: var(--text-faint); }
+.readme blockquote { margin: 0; padding-left: 1.1em; border-left: 2px solid var(--project-ink); color: var(--text-primary); }
+.readme hr { border: 0; border-top: var(--hair) solid var(--border); }

@@ -12,6 +12,8 @@ import type { Project } from '@/content/types'
 
 export interface BoardProject {
   id: string
+  /** The project's page is /projects/<slug> (the board's directory links there). Boards authored before it existed have none: the id stands in. */
+  slug?: string
   title: string
   short: string
   year: string
@@ -43,6 +45,7 @@ function toBoard(project: Project): BoardProject {
   const metric = project.metrics[0]
   return {
     id: project.id,
+    slug: project.slug,
     title: project.title,
     short: (project.shortTitle ?? project.title).toUpperCase(),
     year: project.year,

@@ -30,6 +30,8 @@
    - ignores presses in the first 180 ms, so the tap or click that opened the board cannot land on a button that appeared
      under it; and hands the keyboard back to the canvas after a pointer press and when it hides. */
 
+import { loadDirectory } from './runtime/project-directory.js'
+
 const SHEET = new URL('./focus-ui.css', import.meta.url).href
 const ARM_MS = 180
 const ESCAPE_AFTER_FULLSCREEN_MS = 250
@@ -40,6 +42,7 @@ const ICON = {
   previous: SVG('<path d="M15 5l-7 7 7 7"/>'),
   next: SVG('<path d="M9 5l7 7-7 7"/>'),
   open: SVG('<path d="M7 17L17 7"/><path d="M8 7h9v9"/>'),
+  list: SVG('<path d="M8 6h12"/><path d="M8 12h12"/><path d="M8 18h12"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>'),
 }
 
 /** The element a pointer press hands the keyboard back to. */
@@ -57,6 +60,7 @@ export function createFocusUi({ canvas = worldCanvas, now = () => performance.no
   let shownStatus = null
   let shownCanOpen = null
   let shownTitle = null
+  let directory = null // {from, entries} once loaded; a promise while loading
   const els = {}
   const listening = []
 
@@ -114,7 +118,24 @@ export function createFocusUi({ canvas = worldCanvas, now = () => performance.no
     els.status = document.createElement('span')
     els.status.className = 'focus-status'
     els.status.setAttribute('role', 'status')
-    bar.append(els.back, els.steps, els.open, els.status)
+    // The directory (runtime/project-directory.js): every project of the portfolio, opened from the bar, fetched on first open.
+    els.dir = button('dir', 'focus-dir', `${ICON.list}<span class="focus-text">All projects</span>`, 'All projects')
+    els.dir.setAttribute('aria-expanded', 'false')
+    els.dir.setAttribute('aria-controls', 'focus-directory')
+    els.dir.hidden = true
+    els.panel = document.createElement('section')
+    els.panel.id = 'focus-directory'
+    els.panel.className = 'focus-directory'
+    els.panel.setAttribute('aria-label', 'All projects')
+    els.panel.hidden = true
+    els.panelHead = document.createElement('p')
+    els.panelHead.className = 'focus-dir-head'
+    els.list = document.createElement('ul')
+    els.list.className = 'focus-dir-list'
+    els.panel.append(els.panelHead, els.list)
+    // A wheel or a finger over the list scrolls the list, never the world's camera.
+    for (const type of ['wheel', 'touchstart', 'touchmove', 'pointerdown']) els.panel.addEventListener(type, (event) => event.stopPropagation(), { passive: true })
+    bar.append(els.back, els.steps, els.open, els.dir, els.status, els.panel)
     document.body.append(bar)
 
     // One listener for every button: a click is a pointer press, a tap, or Enter/Space on a focused button.
@@ -127,6 +148,7 @@ export function createFocusUi({ canvas = worldCanvas, now = () => performance.no
       else if (act === 'prev') current.onPrev?.()
       else if (act === 'next') current.onNext?.()
       else if (act === 'open') current.onOpen?.()
+      else if (act === 'dir') { toggleDirectory(); return }
       // Pointer presses give the keyboard back to the world (arrows step, Enter opens, Esc leaves); a keyboard press stays put.
       if (event.detail !== 0 && spec) canvas()?.focus({ preventScroll: true })
     })
@@ -136,7 +158,57 @@ export function createFocusUi({ canvas = worldCanvas, now = () => performance.no
     bar.addEventListener('keyup', own)
   }
 
-  const buttons = () => [els.back, els.previous, els.next, els.open].filter((b) => !b.hidden)
+  const buttons = () => [els.back, els.previous, els.next, els.open, els.dir].filter((b) => !b.hidden)
+
+  /** The list, written as text (the route's answer is data, never markup). */
+  const renderDirectory = (found) => {
+    const { from, entries } = found
+    const island = entries.filter((e) => e.onIsland).length
+    els.panelHead.textContent = from === 'site'
+      ? `${entries.length} projects · ${island} with a place on the island`
+      : `The island's ${entries.length} projects (the full list could not be loaded)`
+    els.list.replaceChildren(...entries.map((e) => {
+      const item = document.createElement('li')
+      const link = document.createElement('a')
+      link.href = e.href
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.className = 'focus-dir-link'
+      const title = document.createElement('span')
+      title.className = 'focus-dir-title'
+      title.textContent = e.title
+      const meta = document.createElement('span')
+      meta.className = 'focus-dir-meta'
+      meta.textContent = [e.group, e.year, e.language, e.source === 'github' ? 'GitHub' : ''].filter(Boolean).join(' · ')
+      link.append(title, meta)
+      if (e.onIsland) {
+        const mark = document.createElement('span')
+        mark.className = 'focus-dir-island'
+        mark.textContent = 'On the island'
+        link.append(mark)
+      }
+      link.setAttribute('aria-label', `${e.title}${e.onIsland ? ', on the island' : ''}: open its page in a new tab`)
+      item.append(link)
+      return item
+    }))
+  }
+  const closeDirectory = () => {
+    if (!els.panel || els.panel.hidden) return
+    els.panel.hidden = true
+    els.dir.setAttribute('aria-expanded', 'false')
+  }
+  const toggleDirectory = () => {
+    if (!spec?.directory) return
+    if (!els.panel.hidden) { closeDirectory(); return }
+    els.panel.hidden = false
+    els.dir.setAttribute('aria-expanded', 'true')
+    if (directory && !(directory instanceof Promise)) return
+    if (!directory) {
+      els.panelHead.textContent = 'Loading every project…'
+      els.list.replaceChildren()
+      directory = loadDirectory({ local: spec.directory.local ?? [] }).then((found) => { directory = found.from === 'site' ? found : null; renderDirectory(found); return found }) // the island's own list is shown, and the next opening asks the site again
+    }
+  }
 
   /** Capture phase, so it runs ahead of the game's own key handlers. */
   const onKey = (event) => {
@@ -169,6 +241,8 @@ export function createFocusUi({ canvas = worldCanvas, now = () => performance.no
     if (canOpen !== shownCanOpen) { shownCanOpen = canOpen; els.open.hidden = !canOpen }
     if (title !== shownTitle) { shownTitle = title; els.open.setAttribute('aria-label', title ? `Open ${title} in a new tab` : 'Open the project in a new tab') }
     els.steps.hidden = next.total < 2
+    els.dir.hidden = !next.directory
+    if (!next.directory) closeDirectory()
   }
 
   const api = {
@@ -213,6 +287,7 @@ export function createFocusUi({ canvas = worldCanvas, now = () => performance.no
       for (const off of listening.splice(0)) off()
       delete document.body.dataset.focus
       if (!bar) return
+      closeDirectory()
       const held = bar.contains(document.activeElement)
       bar.classList.remove('is-open')
       bar.hidden = true

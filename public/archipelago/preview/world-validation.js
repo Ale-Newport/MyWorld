@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {SEA_LEVEL,MAIN_HEIGHT,WORLD_BOUNDS} from './world-config.js';
 import {collectRoads,roadDiagnostics,roadGeometryData,definitionFromObject} from './roads/road-system.js';
 import {planarBoolean} from './roads/planar.js';
+import {environmentProblems} from './runtime/daylight.js';
 const finite=v=>Number.isFinite(v),isVisible=o=>{for(let p=o;p;p=p.parent)if(!p.visible||p.userData.deleted)return false;return true;};
 const machinePath=s=>/^(?:file:\/\/|\/Users\/|\/home\/|\/private\/|\/Volumes\/|[A-Za-z]:[\\/])/.test(s);
 function under(o,predicate){for(let p=o;p;p=p.parent)if(predicate(p))return true;return false;}
@@ -50,6 +51,8 @@ export function validateWorld(root,{definitions,seaLevel=SEA_LEVEL,mainHeight=MA
  if(beachSamples)for(let i=1;i<beachSamples.length;i++){const a=beachSamples[i-1],b=beachSamples[i],distance=Math.hypot(b[0]-a[0],b[2]-a[2]);if(distance&&Math.abs(b[1]-a[1])/distance>Math.tan(32*Math.PI/180))add('BEACH_CLIFF_ISSUES','warning','Explicit beach route has an abrupt step or excessive slope.','Beach route',{segment:i,key:String(i)});}
  // worldVariant: a pinned spawn (spawnPinned: true) must be complete; an unpinned spawn is legacy data the runtime ignores.
  const variant=root.userData.worldVariant;
+ // worldVariant.environment (the Environment panel's settings): a value the runtime cannot read falls back to its default, so a warning.
+ environmentProblems(variant).forEach((message,i)=>add('ENVIRONMENT_ISSUES','warning',message,'Environment',{key:String(i)}));
  if(variant?.spawnPinned!==undefined&&typeof variant.spawnPinned!=='boolean')add('CAR_SPAWN_ISSUES','error','worldVariant.spawnPinned must be true or false.','Drive spawn');
  if(variant?.spawnPinned&&!(Array.isArray(variant.spawn)&&variant.spawn.length===3&&variant.spawn.every(finite)&&(variant.spawnHeading===undefined||finite(variant.spawnHeading))))add('CAR_SPAWN_ISSUES','error','The pinned drive spawn needs [x, north, height] and a finite heading.','Drive spawn',{spawn:variant.spawn,heading:variant.spawnHeading});
  if(spawnProblem)add('CAR_SPAWN_ISSUES','error',`The pinned drive spawn is not a valid place (${spawnProblem}); drives start in the Central Plaza instead.`,'Drive spawn',{position:Array.isArray(spawn)?spawn:spawn?.position});
