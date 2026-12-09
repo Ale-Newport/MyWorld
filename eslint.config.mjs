@@ -17,7 +17,9 @@ const config = [
      errors out of compiled output — which has already happened once,
      with `.next-prod`. tsconfig's include list has the same shape of
      hole and the same fix. */
-  { ignores: ['public/archipelago/**', '.next*/**', '.open-next/**', '.wrangler/**', 'node_modules/**', 'out/**', '.qa/**', '.data/**', 'assets/**', 'design-source/**', 'next-env.d.ts'] },
+  /* `.claude/**`: local tool state, including git worktrees under `.claude/worktrees/` — whole copies of
+     this repo, whose files the path-scoped rules below do not match, so `eslint .` failed while one existed. */
+  { ignores: ['public/archipelago/**', '.next*/**', '.open-next/**', '.wrangler/**', 'node_modules/**', 'out/**', '.qa/**', '.data/**', '.claude/**', 'assets/**', 'design-source/**', 'next-env.d.ts'] },
   ...spread(next),
   ...spread(nextCoreWebVitals),
   ...spread(nextTypeScript),
