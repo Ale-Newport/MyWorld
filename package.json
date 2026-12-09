@@ -85,11 +85,12 @@
     "sharp": "^0.35.4",
     "simple-icons": "^16.30.0",
     "typescript": "^5.9.3",
-    "wrangler": "^4.147.0"
+    "wrangler": "^4.172.1"
   },
   "overrides": {
     "@opennextjs/cloudflare": {
-      "glob": "^14.0.6"
+      "glob": "^14.0.6",
+      "terser": "^5.51.3"
     }
   }
 }
