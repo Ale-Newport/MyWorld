@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {getTerrainQuery} from '../terrain-query.js';
 import {SEA_LEVEL} from '../world-config.js';
+import {GROUND,plainGeometry,rasterGround,drain} from './ground-raster.js';
 /* THE ISLAND'S SMALL THINGS — fallen leaves and petals, flowers and clover, twigs, cones and pebbles, tufts of grass along
    the edges of paths and roads, worn soil under the trees, leaves falling from the canopies, butterflies over the
    flowers and a few birds.
@@ -35,8 +36,8 @@ export const TIERS=Object.freeze([
  Object.freeze({density:.6,fade:[46,70],falling:12,butterflies:5,birds:3,interact:true}),
  Object.freeze({density:.35,fade:[34,52],falling:0,butterflies:0,birds:0,interact:false}),
 ]);
-/** What a cell of the ground map is. */
-export const GROUND=Object.freeze({none:0,grass:1,soil:2,paved:3,blocked:4});
+/** What a cell of the ground map is (runtime/ground-raster.js). */
+export {GROUND};
 
 /* ---- deterministic randomness --------------------------------------------------------------------------------------- */
 /** A 32-bit hash of up to three numbers (positions in cm, indices), as a float in [0, 1). */
@@ -54,72 +55,46 @@ const isTerrain=d=>d.terrain||d.landTile||d.mapTerrainGenerated;
 const isWater=d=>d.sea||d.waterObject||d.waterSurface||d.derivedWater||d.surface_type==='water';
 const isSurface=(o,d)=>(d.ground_surface&&!isTerrain(d))||d.road_points||d.roadDefinition||d.roadPart||d.experienceSurface||d.mapSurface||d.surfaceDefinition||/^Ground_/.test(o.material?.name??'');
 const sourceOf=o=>{for(let p=o.parent;p;p=p.parent){const hit=SOURCES.find(([,re])=>re.test(p.name));if(hit)return hit[0];}return null;};
-/** For each cell of a w×h grid at (minX, minZ) whose centre lies in triangle a-b-c (x/z), calls fn(index, u, v) with the barycentrics; `pad` widens the triangle by that many metres (conservative cover). */
-function rasterise(ax,az,bx,bz,cx,cz,map,fn,pad=0){
- const {minX,minZ,w,h,cell}=map,x0=Math.max(0,Math.floor((Math.min(ax,bx,cx)-pad-minX)/cell)),x1=Math.min(w-1,Math.floor((Math.max(ax,bx,cx)+pad-minX)/cell));
- const z0=Math.max(0,Math.floor((Math.min(az,bz,cz)-pad-minZ)/cell)),z1=Math.min(h-1,Math.floor((Math.max(az,bz,cz)+pad-minZ)/cell));
- if(x0>x1||z0>z1)return;
- const d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(d)<1e-9)return;
- // The padding, in barycentric terms: a margin over each edge, by its own length.
- const eps=pad>0?pad/Math.max(1e-3,Math.min(Math.hypot(bx-ax,bz-az),Math.hypot(cx-bx,cz-bz),Math.hypot(ax-cx,az-cz))):1e-6;
- for(let j=z0;j<=z1;j++){const pz=minZ+(j+.5)*cell;for(let i=x0;i<=x1;i++){const px=minX+(i+.5)*cell,u=((bz-cz)*(px-cx)+(cx-bx)*(pz-cz))/d,v=((cz-az)*(px-cx)+(ax-cx)*(pz-cz))/d;if(u>=-eps&&v>=-eps&&u+v<=1+eps)fn(j*w+i,u,v);}}
-}
-/** The ground, read once into a grid: what each metre is (GROUND) and how high paving is where there is some. `heightAt(x, z)` is exact: the paving's, else the terrain's own triangles. */
-export function groundMap(root,{cell=1,seaLevel=root.userData.seaLevel??SEA_LEVEL}={}){
+/** The ground, read once into a grid: what each metre is (GROUND) and how high paving is where there is some. `heightAt(x, z)` is exact: the paving's, else the terrain's own triangles.
+ * In two parts: scanGround() reads the world as it stands (which meshes, their matrices, their triangles as plain arrays: quick), and rasterGround()
+ * (runtime/ground-raster.js) does the arithmetic on those plain numbers, here, or in the player in a worker while the main thread readies the drive (Decor.prepare). */
+export function groundMap(root,options){const scan=scanGround(root,options);return groundOf(scan,drain(rasterGround(scan.job)));}
+/** What the ground map is made of, as the world is now: `job`, the terrain, the paving and roads and what stands on the ground as plain numbers for rasterGround(), and
+ * the terrain query that answers heights between them. `copy`: the job's arrays are its own, and `transfer` lists their buffers (for a worker). */
+export function scanGround(root,{cell=1,seaLevel=root.userData.seaLevel??SEA_LEVEL,copy=false}={}){
  root.updateMatrixWorld(true);
- const terrains=[],surfaces=[],solids=[],box=new THREE.Box3(),bounds=new THREE.Box3();
+ const terrains=[],surfaces=[],solids=[],box=new THREE.Box3(),bounds=new THREE.Box3(),im=new THREE.Matrix4(),plain=new Map();
+ const geometry=g=>{let p=plain.get(g);if(!p)plain.set(g,p=plainGeometry(g,copy));return p;},entry=o=>({geometry:geometry(o.geometry),matrix:o.matrixWorld.elements.slice()});
  root.traverse(o=>{
   if(!o.isMesh||!o.geometry?.attributes.position||!shown(o))return;const d=o.userData;
   if(d.runtime_collider||d.meadowGrass||d.unselectable&&!isTerrain(d)&&!isSurface(o,d))return;
   // A tree stands on its trunk (its canopy is no obstacle to what lies under it); a flower patch is where flowers go.
   const plant=sourceOf(o);if(plant==='flowers'||plant&&plant!=='rocks'&&!/Trunk|stem/i.test(o.name))return;
-  if(isTerrain(d)&&!d.sea){terrains.push(o);o.geometry.boundingBox??o.geometry.computeBoundingBox();bounds.union(box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));return;}
+  if(isTerrain(d)&&!d.sea){const base=o.material?.color;terrains.push({...entry(o),green:!o.geometry.attributes.color&&base&&base.g>base.r*1.1});o.geometry.boundingBox??o.geometry.computeBoundingBox();bounds.union(box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));return;}
   if(isWater(d)){solids.push(o);return;}
-  if(isSurface(o,d)){surfaces.push(o);return;}
+  if(isSurface(o,d)){surfaces.push(entry(o));return;}
   solids.push(o);
  });
- if(bounds.isEmpty())bounds.set(new THREE.Vector3(-1,0,-1),new THREE.Vector3(1,0,1));
- const minX=Math.floor(bounds.min.x),minZ=Math.floor(bounds.min.z),w=Math.ceil((bounds.max.x-minX)/cell)+1,h=Math.ceil((bounds.max.z-minZ)/cell)+1;
- const map={minX,minZ,w,h,cell,kind:new Uint8Array(w*h),paved:new Float32Array(w*h).fill(NaN),stats:{terrains:terrains.length,surfaces:surfaces.length,solids:solids.length}};
- const v=new THREE.Vector3(),A=new Float64Array(9),C=new Float64Array(9);
- const triangles=(o,each)=>{
-  const g=o.geometry,p=g.attributes.position,c=g.attributes.color,idx=g.index?.array,n=idx?idx.length:p.count,m=o.matrixWorld;
-  for(let t=0;t+2<n;t+=3){
-   for(let k=0;k<3;k++){const i=idx?idx[t+k]:t+k;v.fromBufferAttribute(p,i).applyMatrix4(m);A[k*3]=v.x;A[k*3+1]=v.y;A[k*3+2]=v.z;if(c){C[k*3]=c.getX(i);C[k*3+1]=c.getY(i);C[k*3+2]=c.getZ(i);}}
-   each(A,c?C:null);
-  }
- };
- // Terrain: grass where the vertex colours are green, soil and sand where they are not; below the waterline, nothing.
- const kind=map.kind,paved=map.paved;
- for(const o of terrains){
-  const base=o.material?.color,green=!o.geometry.attributes.color&&base&&base.g>base.r*1.1;
-  triangles(o,(a,col)=>{
-   if(Math.min(a[1],a[4],a[7])<seaLevel+.12)return;
-   let k=green?GROUND.grass:GROUND.soil;
-   if(col){const r=(col[0]+col[3]+col[6])/3,g=(col[1]+col[4]+col[7])/3,b=(col[2]+col[5]+col[8])/3;k=g>r*1.15&&g>b*1.5?GROUND.grass:GROUND.soil;}
-   rasterise(a[0],a[2],a[3],a[5],a[6],a[8],map,i=>{if(kind[i]===GROUND.none||kind[i]===GROUND.soil&&k===GROUND.grass)kind[i]=k;});
-  });
- }
- // Paving, roads, bridges, experience floors: covered generously (a half cell over each edge), with their height.
- for(const o of surfaces)triangles(o,a=>{rasterise(a[0],a[2],a[3],a[5],a[6],a[8],map,(i,u,w2)=>{if(kind[i]!==GROUND.blocked){kind[i]=GROUND.paved;const y=a[1]*u+a[4]*w2+a[7]*(1-u-w2);if(!(paved[i]>=y))paved[i]=y;}},cell*.5);});
  // Everything that stands on the ground (a building, a bench, a pond, a trunk): where it comes down to the ground. A small thing by its bounding box; a large one
  // (a building, a circuit's stands, a pond) by its own triangles near the ground, so the lawn inside a race circuit or beside a long wall is still lawn. Thin flat things are paving.
- const fill=(bx,flat,pad)=>{
-  const x0=Math.max(0,Math.floor((bx.min.x-pad-minX)/cell)),x1=Math.min(w-1,Math.floor((bx.max.x+pad-minX)/cell)),z0=Math.max(0,Math.floor((bx.min.z-pad-minZ)/cell)),z1=Math.min(h-1,Math.floor((bx.max.z+pad-minZ)/cell));
-  for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){const at=j*w+i;if(flat){if(kind[at]!==GROUND.blocked){kind[at]=GROUND.paved;if(!(paved[at]>=bx.max.y))paved[at]=bx.max.y;}}else kind[at]=GROUND.blocked;}
- };
- const im=new THREE.Matrix4();
+ const footprints=[],corners=b=>[b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z];
  for(const o of solids){
   o.geometry.boundingBox??o.geometry.computeBoundingBox();
-  if(o.isInstancedMesh){for(let k=0;k<o.count;k++){o.getMatrixAt(k,im);box.copy(o.geometry.boundingBox).applyMatrix4(im.premultiply(o.matrixWorld));if(box.min.y<=2.2&&box.max.y>=seaLevel)fill(box,false,.25);}continue;}
+  if(o.isInstancedMesh){for(let k=0;k<o.count;k++){o.getMatrixAt(k,im);box.copy(o.geometry.boundingBox).applyMatrix4(im.premultiply(o.matrixWorld));if(box.min.y<=2.2&&box.max.y>=seaLevel)footprints.push({box:corners(box),flat:false,pad:.25});}continue;}
   box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
   if(box.min.y>2.2||box.max.y<seaLevel)continue;
   const water=isWater(o.userData),flat=box.max.y-box.min.y<.12&&!water;
-  if((box.max.x-box.min.x)*(box.max.z-box.min.z)<=12){fill(box,flat,flat?0:.25);continue;}
-  const top=box.min.y+1.4;
-  triangles(o,a=>{if(Math.min(a[1],a[4],a[7])>top)return;rasterise(a[0],a[2],a[3],a[5],a[6],a[8],map,i=>{if(flat){if(kind[i]!==GROUND.blocked){kind[i]=GROUND.paved;const y=Math.max(a[1],a[4],a[7]);if(!(paved[i]>=y))paved[i]=y;}}else kind[i]=GROUND.blocked;},.25);});
+  if((box.max.x-box.min.x)*(box.max.z-box.min.z)<=12){footprints.push({box:corners(box),flat,pad:flat?0:.25});continue;}
+  footprints.push({...entry(o),flat,top:box.min.y+1.4});
  }
- const query=getTerrainQuery(root);
+ if(bounds.isEmpty())bounds.set(new THREE.Vector3(-1,0,-1),new THREE.Vector3(1,0,1));
+ const minX=Math.floor(bounds.min.x),minZ=Math.floor(bounds.min.z),w=Math.ceil((bounds.max.x-minX)/cell)+1,h=Math.ceil((bounds.max.z-minZ)/cell)+1;
+ const transfer=new Set();if(copy)for(const g of plain.values())for(const a of [g.position?.array,g.color?.array,g.index])if(a)transfer.add(a.buffer);
+ return {job:{minX,minZ,w,h,cell,seaLevel,terrains,surfaces,footprints},transfer:[...transfer],query:getTerrainQuery(root),stats:{terrains:terrains.length,surfaces:surfaces.length,solids:solids.length}};
+}
+/** The ground map of a scan, from rasterGround()'s cells. */
+function groundOf({job:{minX,minZ,w,h,cell,seaLevel},query,stats},{kind,paved}){
+ const map={minX,minZ,w,h,cell,kind,paved,stats};
  map.index=(x,z)=>{const i=Math.floor((x-minX)/cell),j=Math.floor((z-minZ)/cell);return i<0||j<0||i>=w||j>=h?-1:j*w+i;};
  map.kindAt=(x,z)=>{const i=map.index(x,z);return i<0?GROUND.none:kind[i];};
  /** Every cell within r m of (x, z) is one of `kinds` (a bit mask of 1 << GROUND.*). */
@@ -127,6 +102,24 @@ export function groundMap(root,{cell=1,seaLevel=root.userData.seaLevel??SEA_LEVE
  map.all=(x,z,r,kinds)=>{const k=Math.floor(r/cell)*cell;for(let dz=-k;dz<=r;dz+=cell)for(let dx=-k;dx<=r;dx+=cell){if(dx*dx+dz*dz>r*r+.01)continue;const i=map.index(x+dx,z+dz);if(i<0||!((1<<kind[i])&kinds))return false;}return true;};
  map.heightAt=(x,z)=>{const i=map.index(x,z);if(i>=0&&kind[i]===GROUND.paved&&paved[i]===paved[i])return paved[i];return query.heightAt(x,z,{minHeight:seaLevel,fallback:null});};
  return map;
+}
+/** Runs a generator to its end in slices of `slice` ms, `pause` (an async yield to the main thread) between them. `spent` gets the time worked, waits left out. */
+async function drainAsync(steps,pause,{slice=8,spent=null}={}){
+ let r,t=performance.now(),worked=0;
+ while(!(r=steps.next()).done){const now=performance.now();if(now-t>=slice){worked+=now-t;await pause();t=performance.now();}}
+ worked+=performance.now()-t;if(spent)spent.ms=worked;
+ return r.value;
+}
+/** rasterGround() in a module worker (runtime/ground-worker.js): a promise of its cells, or of null when there is no worker or it fails (the page then does it). */
+function rasterInWorker({job,transfer}){
+ let worker;
+ try{worker=new Worker(new URL('./ground-worker.js',import.meta.url),{type:'module',name:'ground map'});}catch{return null;}
+ return new Promise(resolve=>{
+  const done=cells=>{worker.terminate();resolve(cells);};
+  worker.onmessage=({data})=>done(data.error?null:data);
+  worker.onerror=e=>{e.preventDefault();done(null);};worker.onmessageerror=()=>done(null);
+  try{worker.postMessage(job,transfer);}catch{done(null);}
+ });
 }
 
 /* ---- the sources: what grows decor ------------------------------------------------------------------------------------ */
@@ -435,18 +428,40 @@ export class Decor{
   this.group=new THREE.Group();this.group.name='Decor';this.group.userData={editorOnly:true,unselectable:true,runtimeOnly:true};scene.add(this.group);
   this.uniforms={...wind,uCar:{value:new THREE.Vector4(0,0,0,0)},uFade:{value:new THREE.Vector2(...TIERS[this.buildTier].fade)},uTime:{value:0},uPeriod:{value:8.5},uBirdCentre:{value:new THREE.Vector3()}};
   this.chunks=[];this.leaves=null;this.grid=new Map();this.active=[];this.car={x:0,z:0,vx:0,vz:0,known:false};this.rustle=0;this.pushes=0;this.effects=settings.effects!==false;this.motion=true;
-  this.stats={buildMs:0,mapMs:0,placeMs:0,atlasMs:0,pieces:0,meshes:0};this.built=false;
+  this.stats={buildMs:0,prepareMs:0,mapMs:0,placeMs:0,atlasMs:0,finishWallMs:0,waitMs:0,workerMs:null,pieces:0,meshes:0};this.built=false;this.standIns=[];this.scan=this.raster=null;
  }
- async build({yieldToMain=null}={}){
-  const pause=async()=>{if(yieldToMain)await yieldToMain();};const t0=performance.now();
-  let t=performance.now();this.map=groundMap(this.root);this.stats.mapMs=+(performance.now()-t).toFixed(1);await pause();
-  this.sources=collectSources(this.root);
-  t=performance.now();this.atlas??=drawAtlas();this.stats.atlasMs=+(performance.now()-t).toFixed(1);await pause();
+ /** The whole build at once (the studio): prepare(), then finish(). */
+ async build({yieldToMain=null}={}){this.prepare();await this.finish({yieldToMain});return this;}
+ /** What has to exist before the first compile, and the world read where it stands: the sources, the ground map's scan (no triangles yet), the atlas,
+  * the materials, the creatures, and one empty stand-in mesh per kind of ground piece, made exactly like the real ones, so every program the decor
+  * draws with is compiled with the rest of the world. Quick. `worker` (the player): the ground map's triangles are sent to a worker now, and done there
+  * while the main thread readies the drive; finish() picks them up while the GPU compiles (main.js presentable()). */
+ prepare({worker=false}={}){
+  const t0=performance.now();
+  this.scan=scanGround(this.root,{copy:worker});this.sources=collectSources(this.root);
+  this.raster=worker?rasterInWorker(this.scan):null;
+  let t=performance.now();this.atlas??=drawAtlas();this.stats.atlasMs=+(performance.now()-t).toFixed(1);
   this.materials??={pieces:pieceMaterial(this.atlas,this.uniforms),pebbles:pebbleMaterial(this.uniforms),falling:fallingMaterial(this.atlas,this.uniforms),butterflies:butterflyMaterial(this.atlas,this.uniforms),birds:birdMaterial(this.uniforms)};
   this.geometries??={flat:flatGeometry(),upright:uprightGeometry(),pebble:new THREE.IcosahedronGeometry(.5,0),wing:wingGeometry(),bird:birdGeometry()};
-  t=performance.now();this.grow();this.stats.placeMs=+(performance.now()-t).toFixed(1);
+  for(const kind of ['cards','uprights','pebbles']){const mesh=this.pieceMesh(kind,[]);mesh.name+=' (compile)';mesh.setColorAt(0,tmpC.set(0xffffff));mesh.count=0;this.group.add(mesh);this.standIns.push(mesh);}
   this.creatures();
-  this.stats.buildMs=+(performance.now()-t0).toFixed(1);this.built=true;
+  this.stats.prepareMs=+(performance.now()-t0).toFixed(1);
+  return this;
+ }
+ /** The ground map (the worker's, else here: in slices of 8 ms with `yieldToMain` between them) and the placement, then the ground pieces' meshes in place
+  * of the stand-ins: their programs are the stand-ins', already compiled. `stats.buildMs` counts this thread's work (prepare's and this), not the waits. */
+ async finish({yieldToMain=null}={}){
+  const t0=performance.now(),scan=this.scan,raster=this.raster;this.scan=this.raster=null;
+  let cells=raster&&await raster,mapMs=0;
+  this.stats.waitMs=+(performance.now()-t0).toFixed(1);this.stats.workerMs=cells?+cells.ms.toFixed(1):null;
+  if(!cells){
+   const steps=rasterGround(scan.job),t=performance.now();
+   if(yieldToMain){const spent={ms:0};cells=await drainAsync(steps,yieldToMain,{spent});mapMs=spent.ms;await yieldToMain();}
+   else{cells=drain(steps);mapMs=performance.now()-t;}
+  }
+  let t=performance.now();this.map=groundOf(scan,cells);this.stats.mapMs=+(mapMs+performance.now()-t).toFixed(1);
+  t=performance.now();this.grow();this.dropStandIns();this.stats.placeMs=+(performance.now()-t).toFixed(1);
+  this.stats.buildMs=+(this.stats.prepareMs+this.stats.mapMs+this.stats.placeMs).toFixed(1);this.stats.finishWallMs=+(performance.now()-t0).toFixed(1);this.built=true;
   return this;
  }
  /** Places everything for the current settings and tier and builds the chunks. */
@@ -459,18 +474,10 @@ export class Decor{
   const movable=[];
   for(const c of byChunk.values()){
    const chunk={whole:c.whole,cx:c.cx,cz:c.cz,meshes:[]};
-   for(const [kind,geometry,material,list] of [['cards',this.geometries.flat,this.materials.pieces,c.cards],['uprights',this.geometries.upright,this.materials.pieces,c.uprights],['pebbles',this.geometries.pebble,this.materials.pebbles,c.pebbles]]){
-    if(!list.length)continue;
-    const mesh=new THREE.InstancedMesh(geometry,material,list.length);mesh.name=`Decor · ${kind}`;mesh.castShadow=false;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
-    if(this.layer!==null)mesh.layers.set(this.layer);
-    const decor=kind==='pebbles'?null:new Float32Array(list.length*3);
-    list.forEach((p,i)=>{
-     mesh.setMatrixAt(i,compose(p,kind));mesh.setColorAt(i,tmpC.set(p.colour));
-     if(decor){decor[i*3]=p.cell;decor[i*3+1]=p.flutter;decor[i*3+2]=kind==='uprights'?1:0;}
-     if(p.movable)movable.push({mesh,i,p,chunk});
-    });
-    if(decor)mesh.geometry=geometry.clone(),mesh.geometry.setAttribute('aDecor',new THREE.InstancedBufferAttribute(decor,3));
-    mesh.instanceMatrix.setUsage(kind==='cards'?THREE.DynamicDrawUsage:THREE.StaticDrawUsage);
+   for(const kind of ['cards','uprights','pebbles']){
+    const list=c[kind];if(!list.length)continue;
+    const mesh=this.pieceMesh(kind,list);
+    list.forEach((p,i)=>{if(p.movable)movable.push({mesh,i,p,chunk});});
     mesh.computeBoundingSphere();mesh.boundingSphere.radius+=6;mesh.frustumCulled=true;
     this.group.add(mesh);chunk.meshes.push(mesh);
    }
@@ -481,6 +488,22 @@ export class Decor{
   movable.forEach((m,k)=>{const p=m.p;L.index[k]=m.i;L.x[k]=p.x;L.y[k]=p.y;L.z[k]=p.z;L.yaw[k]=p.yaw;L.tx[k]=p.tiltX;L.tz[k]=p.tiltZ;L.sx[k]=p.sx;L.sz[k]=p.sz;L.ground[k]=p.y;const key=cellKey(p.x,p.z);L.key[k]=key;let cell=this.grid.get(key);if(!cell)this.grid.set(key,cell=[]);cell.push(k);});
   this.stats.pieces=placed.cards.length+placed.uprights.length+placed.pebbles.length;this.stats.meshes=this.chunks.reduce((a,c)=>a+c.meshes.length,0);
  }
+ /** One kind of ground piece ('cards', 'uprights' or 'pebbles') as an instanced mesh of the placed records in `list` (none: a stand-in of one instance). */
+ pieceMesh(kind,list){
+  const geometry=kind==='cards'?this.geometries.flat:kind==='uprights'?this.geometries.upright:this.geometries.pebble,material=kind==='pebbles'?this.materials.pebbles:this.materials.pieces;
+  const n=Math.max(1,list.length),mesh=new THREE.InstancedMesh(geometry,material,n);mesh.name=`Decor · ${kind}`;mesh.castShadow=false;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
+  if(this.layer!==null)mesh.layers.set(this.layer);
+  const decor=kind==='pebbles'?null:new Float32Array(n*3);
+  list.forEach((p,i)=>{
+   mesh.setMatrixAt(i,compose(p,kind));mesh.setColorAt(i,tmpC.set(p.colour));
+   if(decor){decor[i*3]=p.cell;decor[i*3+1]=p.flutter;decor[i*3+2]=kind==='uprights'?1:0;}
+  });
+  if(decor)mesh.geometry=geometry.clone(),mesh.geometry.setAttribute('aDecor',new THREE.InstancedBufferAttribute(decor,3));
+  mesh.instanceMatrix.setUsage(kind==='cards'?THREE.DynamicDrawUsage:THREE.StaticDrawUsage);
+  return mesh;
+ }
+ /** The stand-ins have been compiled with the world and the real meshes are in: they go. */
+ dropStandIns(){for(const m of this.standIns){m.removeFromParent();if(m.geometry!==this.geometries.pebble)m.geometry.dispose();m.dispose();}this.standIns=[];}
  /** The falling leaves, the butterflies and the birds: one instanced mesh each, drawn whole (their own shaders place them) and never culled by bounds. */
  creatures(){
   const T=TIERS[0],make=(name,geometry,material,count,attrs)=>{
@@ -613,9 +636,9 @@ export class Decor{
  state(){
   const visible=this.chunks.reduce((a,c)=>a+(c.meshes[0]?.visible?c.meshes.length:0),0);
   return {built:this.built,tier:this.tier,buildTier:this.buildTier,effects:this.effects,chunks:this.chunks.length,meshes:this.stats.meshes,visibleMeshes:visible,pieces:this.stats.pieces,leaves:this.leaves?.n??0,flying:this.active.length,pushes:this.pushes,
-   falling:this.falling?.count??0,butterflies:this.butterflies?.count??0,birds:this.birds?.count??0,placed:{...this.placed},map:this.map?.stats,ms:{build:this.stats.buildMs,map:this.stats.mapMs,atlas:this.stats.atlasMs,place:this.stats.placeMs}};
+   falling:this.falling?.count??0,butterflies:this.butterflies?.count??0,birds:this.birds?.count??0,placed:{...this.placed},map:this.map?.stats,ms:{build:this.stats.buildMs,map:this.stats.mapMs,atlas:this.stats.atlasMs,place:this.stats.placeMs,worker:this.stats.workerMs,wait:this.stats.waitMs}};
  }
- dispose(){this.clear();this.group.removeFromParent();for(const m of [this.falling,this.butterflies,this.birds])if(m){m.geometry.dispose();m.dispose();}for(const m of Object.values(this.materials??{}))m.dispose();for(const g of Object.values(this.geometries??{}))g.dispose();this.atlas?.dispose();}
+ dispose(){this.clear();this.dropStandIns();this.group.removeFromParent();for(const m of [this.falling,this.butterflies,this.birds])if(m){m.geometry.dispose();m.dispose();}for(const m of Object.values(this.materials??{}))m.dispose();for(const g of Object.values(this.geometries??{}))g.dispose();this.atlas?.dispose();}
 }
 /** A placed piece's matrix: flat pieces lie on the ground (slightly tilted, a hair above it), upright ones stand, pebbles sink a little. */
 function compose(p,kind){

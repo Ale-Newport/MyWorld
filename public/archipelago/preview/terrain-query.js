@@ -8,14 +8,24 @@ function activeTerrain(o){
  return !!o.geometry?.attributes.position;
 }
 
-/** Build once per authoring change. Camera layers, selection locks, material
- * sidedness and render batching never determine physical terrain support. */
-export function createTerrainQuery(root,{cellSize=4}={}){
- if(!Number.isFinite(cellSize)||cellSize<=0)throw Error('Terrain query cell size must be positive');
- const start=performance.now(),meshes=[],watched=[],ancestors=new Set([root]);
+/** What a query is made of, read from the world as it is: the meshes it indexes (with what their triangles depend on: the geometry, its versions, the
+ * world matrix), and what it watches to know it may be out of date (every terrain node, and the parents that place them). */
+function survey(root){
+ const meshes=[],watched=[],ancestors=new Set([root]);
  root.updateWorldMatrix(true,true);
  root.traverse(o=>{if(terrainNode(o)){watched.push({object:o,geometry:o.geometry,position:o.geometry.attributes.position,positionVersion:o.geometry.attributes.position.version,index:o.geometry.index,indexVersion:o.geometry.index?.version});for(let p=o;p;p=p.parent)ancestors.add(p);}if(activeTerrain(o))meshes.push(o);});
  const transforms=[...ancestors].map(o=>({o,parent:o.parent,children:o.children.length,visible:o.visible,deleted:o.userData.deleted,editorOnly:o.userData.editorOnly,position:o.position.clone(),quaternion:o.quaternion.clone(),scale:o.scale.clone(),matrix:o.matrix.clone()}));
+ const indexed=meshes.map(o=>({object:o,geometry:o.geometry,position:o.geometry.attributes.position,positionVersion:o.geometry.attributes.position.version,index:o.geometry.index,indexVersion:o.geometry.index?.version,world:o.matrixWorld.clone()}));
+ return {meshes,watched,transforms,indexed};
+}
+/** The same triangles as when the query was built: the same meshes in the same order, each with the same geometry (and versions) and the same world matrix. */
+const sameTriangles=(a,b)=>a.length===b.length&&a.every((s,i)=>{const t=b[i];return s.object===t.object&&s.geometry===t.geometry&&s.position===t.position&&s.positionVersion===t.positionVersion&&s.index===t.index&&s.indexVersion===t.indexVersion&&s.world.equals(t.world);});
+
+/** Build once per authoring change. Camera layers, selection locks, material
+ * sidedness and render batching never determine physical terrain support. */
+export function createTerrainQuery(root,{cellSize=4}={},seen=null){
+ if(!Number.isFinite(cellSize)||cellSize<=0)throw Error('Terrain query cell size must be positive');
+ const start=performance.now();seen??=survey(root);const meshes=seen.meshes,indexed=seen.indexed;let {watched,transforms}=seen;
  const vector=new THREE.Vector3();
  // The triangles are one Float64Array, ten numbers each (the numbers a height query needs), and the cells list theirs in Int32Arrays. As a ten-element
  // array per triangle and an array of ids per cell they were a few hundred thousand small objects the collector had to carry for as long as the
@@ -42,9 +52,12 @@ export function createTerrainQuery(root,{cellSize=4}={}){
  const first=new Int32Array(counts.length+1);for(let n=0;n<counts.length;n++)first[n+1]=first[n]+counts[n];
  const next=first.slice(0,counts.length),members=new Int32Array(pairs);
  for(let id=0;id<triangleCount;id++){const s=id*4;for(let x=span[s];x<=span[s+1];x++)for(let z=span[s+2];z<=span[s+3];z++)members[next[cells.get(x*CELLS+z)]++]=id;}
- const stats={meshes:meshes.length,triangles:triangleCount,bins:cells.size,buildMs:performance.now()-start,queries:0,triangleTests:0};
+ const stats={meshes:meshes.length,triangles:triangleCount,bins:cells.size,buildMs:performance.now()-start,queries:0,triangleTests:0,revalidated:0};
  return {
   stats,
+  /** Out of date by what it watches (a node added under a parent of the terrain, say) but built from the very same triangles: it is kept, watching the world as it is now,
+   * and the next query does not pay for a rebuild (getTerrainQuery). `seen`: a survey of the world now; false when the triangles differ. */
+  adopt(next){if(!sameTriangles(indexed,next.indexed))return false;({watched,transforms}=next);stats.revalidated++;return true;},
   isCurrent(){return watched.every(s=>s.object.geometry===s.geometry&&s.geometry.attributes.position===s.position&&s.position.version===s.positionVersion&&s.geometry.index===s.index&&s.index?.version===s.indexVersion)&&transforms.every(s=>s.o.parent===s.parent&&s.o.children.length===s.children&&s.o.visible===s.visible&&s.o.userData.deleted===s.deleted&&s.o.userData.editorOnly===s.editorOnly&&s.o.position.equals(s.position)&&s.o.quaternion.equals(s.quaternion)&&s.o.scale.equals(s.scale)&&(s.o.matrixAutoUpdate||s.o.matrix.equals(s.matrix)));},
   heightAt(x,z,{minHeight=-Infinity,maxHeight=Infinity,fallback=null}={}){
    stats.queries++;if(!Number.isFinite(x)||!Number.isFinite(z))return fallback;
@@ -61,6 +74,10 @@ export function createTerrainQuery(root,{cellSize=4}={}){
 }
 
 export function invalidateTerrainQuery(root){queries.delete(root);}
-export function refreshTerrainQuery(root,options){const query=createTerrainQuery(root,options);queries.set(root,query);return query;}
-export function getTerrainQuery(root){const query=queries.get(root);return query?.isCurrent()?query:refreshTerrainQuery(root);}
+export function refreshTerrainQuery(root,options,seen=null){const query=createTerrainQuery(root,options,seen);queries.set(root,query);return query;}
+/** The root's query: the cached one while nothing it watches has changed, or while what changed left its triangles as they were (a survey, no rebuild); else a new one. */
+export function getTerrainQuery(root){
+ const query=queries.get(root);if(!query)return refreshTerrainQuery(root);if(query.isCurrent())return query;
+ const seen=survey(root);return query.adopt(seen)?query:refreshTerrainQuery(root,undefined,seen);
+}
 export function terrainHeightAt(root,x,z,options){return getTerrainQuery(root).heightAt(x,z,options);}

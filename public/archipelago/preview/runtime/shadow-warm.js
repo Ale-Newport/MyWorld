@@ -99,6 +99,9 @@ export async function warmShadowPrograms({ renderer, scene, camera, yieldToMain 
   const kinds = [...reps.values()];
   if (!kinds.length) return { kinds: 0, renders: 0 };
   const mini = new THREE.Scene(), proxies = kinds.map(proxyOf);
+  // The proxies are drawn with their real materials too: under the world's fog and environment those draws use the programs the world's compile has already linked.
+  // A scene without them (the daylight's fog) would link a fog-less copy of each, used by nothing (9 programs, 65 ms on a desktop, 150 ms on a phone at CPU x4).
+  mini.fog = scene.fog ?? null; mini.environment = scene.environment ?? null;
   // Three's own shared depth material, for what is created after this (a sign's charm, a pooled effect): drawn once plain and once instanced, so that is linked now too.
   const shared = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
   for (const p of [new THREE.Mesh(new THREE.BoxGeometry(), shared), new THREE.InstancedMesh(new THREE.BoxGeometry(), shared, 1)]) {

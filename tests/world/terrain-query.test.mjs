@@ -100,3 +100,23 @@ test('the cached query still notices a change of the terrain',()=>{
  root.children[0].position.x+=1;assert.notEqual(getTerrainQuery(root),second,'and so does a moved parent');
  invalidateTerrainQuery(root);assert.ok(getTerrainQuery(root).isCurrent());
 });
+
+test('a query out of date only by what it watches is kept when its triangles are the same, and rebuilt when they are not',()=>{
+ const {root,terrain}=world(),first=getTerrainQuery(root);
+ // The restore adds hundreds of nodes under the world's root after the first query: the terrain is untouched, the query stays and answers the same.
+ root.add(new THREE.Group(),new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial()));
+ assert.ok(!first.isCurrent(),'a new child of a parent of the terrain is a change it watches');
+ assert.equal(getTerrainQuery(root),first,'the same triangles: kept, no rebuild');assert.equal(first.stats.revalidated,1);
+ assert.ok(first.isCurrent(),'and it watches the world as it is now');
+ const fresh=createTerrainQuery(root),r1=random(11);
+ for(let k=0;k<2000;k++){const x=(r1()-.5)*220,z=(r1()-.5)*220;assert.ok(Object.is(first.heightAt(x,z),fresh.heightAt(x,z)),`kept query at ${x},${z}`);}
+ // A hidden terrain node edited: not indexed, nothing to rebuild.
+ const hidden=root.children.find(o=>o.userData.terrain&&!o.visible),hp=hidden.geometry.attributes.position;hp.setY(0,hp.getY(0)+1);hp.needsUpdate=true;
+ assert.equal(getTerrainQuery(root),first,'a hidden terrain\'s edit leaves the indexed triangles as they were');
+ // What changes the triangles is never kept: a mesh shown, moved, or with new vertices.
+ hidden.visible=true;const shown=getTerrainQuery(root);assert.notEqual(shown,first,'a terrain shown');
+ hidden.visible=false;const back=getTerrainQuery(root);assert.notEqual(back,shown);
+ terrain.parent.rotation.y+=.01;const moved=getTerrainQuery(root);assert.notEqual(moved,back,'a parent turned');
+ const p=terrain.geometry.attributes.position;p.setY(3,p.getY(3)+2);p.needsUpdate=true;const edited=getTerrainQuery(root);assert.notEqual(edited,moved,'a vertex moved');
+ const o=oracle(root),r3=random(3);for(let k=0;k<2000;k++){const x=(r3()-.5)*220,z=(r3()-.5)*220;assert.ok(Object.is(o.heightAt(x,z),edited.heightAt(x,z)));}
+});

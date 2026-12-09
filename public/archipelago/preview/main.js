@@ -145,15 +145,24 @@ function environmentFromWorld(override=null){
  decor?.setSettings(settings);
  return settings;
 }
-/** The decor is grown once the world is restored (it reads the world's trees, rocks, flower patches and ground) and before anything is compiled; a world that
- * cannot grow it still opens, without it. Its quality tier: the GPU governor's level, one lower on a touch screen. */
+/** The decor is grown from the world as it is once restored (it reads the world's trees, rocks, flower patches and ground); a world that cannot grow it still
+ * opens, without it. Its quality tier: the GPU governor's level, one lower on a touch screen. Here, before anything is compiled, it reads the world and makes its
+ * materials and meshes (Decor.prepare); the player rasterises its ground map in a worker while the drive is readied, and places the pieces while the GPU
+ * compiles (finishDecor, from presentable()); the studio does it all at once. */
 async function growDecor(){
  if(!atmosphere)return;
  const settings=readEnvironment(root.userData.worldVariant),tier=Math.max(quality?.level??0,matchMedia('(pointer: coarse)').matches?1:0);
  decor=new Decor({scene,root,wind:atmosphere.wind,settings,tier,layer:MAP_HIDDEN});
- try{await decor.build({yieldToMain});performance.measure?.('archipelago:sub:decor',{start:performance.now()-decor.stats.buildMs});}
+ try{decor.prepare({worker:PLAYER_MODE});performance.measure?.('archipelago:sub:decor',{start:performance.now()-decor.stats.prepareMs});}
  catch(e){console.warn('The decor could not be grown.',e);decor.dispose();decor=null;}
+ if(!PLAYER_MODE)await finishDecor();
  ambience=new Ambience({audio:()=>driving?.audio??null,atmosphere,decor});
+}
+/** The decor's ground map (the worker's, or here in slices), placement and ground pieces (Decor.finish). */
+async function finishDecor(){
+ if(!decor||decor.built)return;const t=performance.now();
+ try{await decor.finish({yieldToMain});performance.measure?.('archipelago:sub:decor-finish',{start:t});}
+ catch(e){console.warn('The decor could not be grown.',e);decor.dispose();decor=null;if(ambience)ambience.decor=null;}
 }
 function toggleNight(){night=!night;skyLight.intensity=night?.34:1.65;sun.intensity=night?.25:2.5;scene.background.set(night?'#102c43':'#458d9d');atmosphere?.setNight(night);lightBudget.invalidate();$('#night-view').classList.toggle('active',night);}
 /** The Achievements dialog is ready before it is asked for (runtime/awards-list.js): rows built once and kept, the dialog's first layout paid under the loading cover, so opening is a showModal. */
@@ -276,9 +285,13 @@ async function presentable(){
  // Uploaded in slices of 8 ms, with a macrotask between them rather than a frame (this runs under the cover): input and the host keep running.
  let uploadStart=performance.now(),uploaded=0;for(const t of textures){if(t.image)renderer.initTexture(t);progress.inside(++uploaded/textures.size);if(performance.now()-uploadStart>8){await yieldToMain();uploadStart=performance.now();}}
  await stage('compile');
- await renderer.compileAsync(scene,camera);
+ // The GPU links in parallel (KHR_parallel_shader_compile) once compile() has issued every program: the decor's placement is done meanwhile (its ground map is the worker's).
+ // Its programs are already among these (its stand-in meshes), and filling its meshes compiles nothing.
+ const compiled=renderer.compileAsync(scene,camera),grown=finishDecor();
+ await compiled;
  // The sun's depth programs, one per kind of caster (runtime/shadow-warm.js): a crate, the explosion's debris, a place the car has not been to would link theirs on a frame.
  if(shadowRig)await warmShadowPrograms({renderer,scene,camera,yieldToMain});
+ await grown;
  startFrames();
  await stage('frame');
  await framesRendered(3);
