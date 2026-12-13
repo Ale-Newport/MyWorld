@@ -13,7 +13,7 @@
       "homepage": "https://www.alenewport.com",
       "description": "A developer portfolio you can read, explore and drive through: a scroll-led story that opens onto an explorable 3D island. Next.js, Three.js, Rapier, Cloudflare Workers.",
       "createdAt": "2026-09-07T12:55:18Z",
-      "pushedAt": "2026-12-11T18:17:52Z",
+      "pushedAt": "2026-12-12T18:17:35Z",
       "updatedAt": "2026-11-19T22:36:39Z",
       "language": "TypeScript",
       "languages": [
@@ -2791,5 +2791,5 @@
       "readme": null
     }
   ],
-  "syncedAt": "2026-12-12T18:17:33.244Z"
+  "syncedAt": "2026-12-13T18:17:33.314Z"
 }
