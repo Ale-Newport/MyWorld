@@ -16,7 +16,7 @@ import styles from './Prelude.module.css'
 
 /* ============================================================
    HOME · 00 – 12%  PRELUDE
-   No loader, no splash. The name is on screen immediately, the
+   The name is in place before the opening graphic clears. The
    roles cycle under it as its subtitle, and scrolling lifts and
    loosens the two together until they leave with the chapter.
    How large the roles are set is the editor's (the prelude
@@ -71,7 +71,9 @@ export function Prelude() {
     let inView = true
     const sync = () => {
       const run = inView && !rolesFaded.current && document.visibilityState === 'visible'
-      if (run && !id) id = window.setInterval(() => setRole((r) => (r + 1) % count), 1500)
+      if (run && !id) id = window.setInterval(() => {
+        if (!document.querySelector('[data-room-opening]')) setRole((r) => (r + 1) % count)
+      }, 1500)
       else if (!run && id) {
         window.clearInterval(id)
         id = 0

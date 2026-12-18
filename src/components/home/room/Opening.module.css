@@ -1,91 +1,239 @@
 .opening {
-  position:fixed;
-  inset:0;
-  z-index:105;
-  overflow:hidden;
-  pointer-events:none;
-  display:grid;
-  place-items:center;
-  color:var(--text-primary);
-  /* Even a failed hydration must never keep the page covered. */
-  animation:uncover .3s 4.4s forwards;
+  position: fixed;
+  inset: 0;
+  z-index: 105;
+  pointer-events: none;
+  /* Never leave a veil over the site if hydration fails. */
+  animation: uncover .3s 4.4s forwards;
 }
-.veil {
-  position:absolute;
-  inset:0;
-  background:radial-gradient(ellipse at center, transparent 34%, color-mix(in oklab,var(--accent) 6%,transparent)),
-    var(--bg-primary);
-}
-.seal {
-  --size:clamp(10rem,min(29svh,44vw),15rem);
-  display:grid;
-  justify-items:center;
-  position:relative;
-  transform:translateY(-.8rem);
-}
-.emblem { width:var(--size); animation:arrive .78s var(--ease-out-expo) both; }
-.portico { width:100%; display:block; overflow:visible; }
-.arch,.inner,.stem { stroke-dasharray:1; animation:trace .72s cubic-bezier(.34,.04,.24,1) both; }
-.inner { animation-delay:.07s; }
-.stone,.star { animation:imprint .42s .3s both; }
-.letters {
-  font:500 49px var(--font-display);
-  letter-spacing:-.065em;
-  animation:imprint .54s .1s both;
-}
-.star,.sprig { color:var(--accent); }
-.leaf { transform-origin:0 0; animation:unfold .42s var(--ease-out-expo) both; }
-.name {
-  font:500 clamp(.66rem,1.1vw,.8rem)/1.25 var(--font-mono);
-  text-transform:uppercase;
-  letter-spacing:.23em;
-  padding-left:.23em;
-  margin-top:.75rem;
-  animation:imprint .52s .19s both;
-}
-.rule {
-  width:calc(var(--size)*.76);
-  position:relative;
-  height:1px;
-  margin-top:1.4rem;
-  background:var(--border-strong);
-  overflow:hidden;
-  animation:line .65s .2s var(--ease-out-expo) both;
-}
-.rule::after {
-  position:absolute;
-  inset:0;
-  content:'';
-  background:linear-gradient(90deg,transparent,var(--accent) 48%,transparent);
-  animation:pass 1.35s ease-in-out infinite;
-}
-.opening[data-phase="opening"] .seal { animation:retreat .32s ease-in both; }
-.opening[data-phase="opening"] .veil {
-  animation:part .8s .11s cubic-bezier(.58,.04,.22,1) both;
-}
-/* Reveal the hall first, then the name as a whole, without changing any of
-   the measurements used to arrange the columns and the foliage. */
-@media(prefers-reduced-motion:no-preference) {
-  .opening[data-phase="opening"] ~ :global(main #chapter-prelude) {
-    animation:imprintCopy .37s .48s both;
-  }
-}
-@keyframes imprintCopy { from { opacity:0; } to { opacity:1; } }
-@keyframes arrive { from { opacity:0; transform:translateY(.55rem) scale(.94); } }
-@keyframes trace { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
-@keyframes imprint { from { opacity:0; transform:translateY(6px); } }
-@keyframes unfold { from { transform:scale(.01) rotate(-12deg); opacity:0; } }
-@keyframes line { from { transform:scaleX(0); } }
-@keyframes pass { from { transform:translateX(-100%); } to { transform:translateX(100%); } }
-@keyframes retreat { to { opacity:0; transform:translateY(-.8rem) scale(1.09); } }
-@keyframes part {
-  from { clip-path:var(--closed); }
-  to { clip-path:var(--open); }
-}
-@keyframes uncover { to { visibility:hidden; opacity:0; } }
 
-@media(prefers-reduced-motion:reduce) {
-  .opening { animation-duration:1ms; }
-  .opening *, .rule::after { animation:none !important; }
-  .opening[data-phase="opening"] { visibility:hidden; }
+.art {
+  --paper: #f6f0e6;
+  --carbon: #131915;
+  --green: #164b38;
+  --lime: #daff77;
+  --out: cubic-bezier(.16,.85,.17,1);
+  --cut: cubic-bezier(.76,0,.23,1);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  isolation: isolate;
+  font-family: var(--font-display, var(--tf-grotesk, sans-serif));
+  text-transform: uppercase;
+  line-height: 1;
+  pointer-events: none;
+}
+.art[data-exit="true"] { animation: finish .8s both; }
+.art svg { display: block; width: 100%; height: 100%; }
+.caption {
+  position: absolute;
+  inset: auto 0 7%;
+  font: 550 clamp(6px,1.75cqmin,15px)/1 var(--font-mono, monospace);
+  text-align: center;
+  letter-spacing: .22em;
+  padding-left: .22em;
+  animation: typeIn .55s .25s var(--out) both;
+}
+.art[data-exit="true"] .caption { animation: typeOut .24s ease-in both; }
+
+/* Bloom. A rotating pinwheel of folded leaves, on the wall's own paper. */
+.bloom, .impact, .ribbons {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.bloom {
+  background: var(--bg-primary, var(--paper));
+  color: var(--text-primary, var(--carbon));
+}
+.flower {
+  width: 58cqmin;
+  height: 58cqmin;
+  position: relative;
+  display: grid;
+  place-items: center;
+  animation: unfurl 1s var(--out) both;
+}
+.dial, .petals, .spoke { position: absolute; inset: 0; }
+.dial {
+  border: 1px solid color-mix(in srgb,currentColor 22%,transparent);
+  border-radius: 50%;
+  animation: rotate 4s linear infinite;
+}
+.dial::before, .dial::after {
+  position: absolute;
+  content: '';
+  width: 2.2%;
+  aspect-ratio: 1;
+  top: 50%;
+  left: 0;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+}
+.dial::after { left: 100%; }
+.petals { animation: rotate 7s linear infinite reverse; }
+.spoke { transform: rotate(calc(var(--i) * 20deg)); }
+.spoke i {
+  position: absolute;
+  width: 14.5%;
+  height: 33%;
+  left: 45%;
+  bottom: 62%;
+  transform-origin: 34% 100%;
+  border-radius: 100% 0 92% 0;
+  background: var(--accent-ink, var(--green));
+  animation: petal .54s calc(var(--i) * 19ms) var(--out) both;
+}
+.spoke:nth-child(3n + 2) i { background: #5c9869; }
+.spoke:nth-child(3n) i { background: #a0bd53; }
+.core {
+  font-size: 8.5cqmin;
+  font-weight: 600;
+  letter-spacing: -.085em;
+  padding-right: .085em;
+  animation: core .56s .24s var(--out) both;
+}
+.art[data-exit="true"] .bloom { animation: iris .75s var(--cut) both; }
+.art[data-exit="true"] .petals { animation: rotate 7s linear infinite reverse, burst .62s cubic-bezier(.55,.01,.65,.63) both; }
+.art[data-exit="true"] .core { animation: shrink .4s ease-in both; }
+.art[data-exit="true"] .dial { animation: rotate 4s linear infinite, fadeDial .22s both; }
+@keyframes fadeDial { to { opacity: 0; } }
+@keyframes unfurl {
+  from { transform: scale(.08) rotate(-156deg); }
+  64% { transform: scale(1.03) rotate(4deg); }
+  to { transform: scale(1) rotate(0deg); }
+}
+@keyframes petal {
+  from { transform: rotate(-105deg) scaleY(.05); }
+  74% { transform: rotate(25deg) scaleY(1.04); }
+  to { transform: rotate(17deg) scaleY(1); }
+}
+@keyframes core { from { opacity: 0; transform: rotate(40deg) scale(.45); } }
+@keyframes iris {
+  from { clip-path: circle(72cqmax); }
+  to { clip-path: circle(0); }
+}
+@keyframes burst { to { rotate: -110deg; scale: 3; opacity: .2; } }
+@keyframes shrink { to { transform: scale(.05) rotate(-45deg); opacity: 0; } }
+@keyframes rotate { to { transform: rotate(360deg); } }
+
+/* Impact. The two cap heights meet on the beat, then the blinds open. */
+.shutters { position: absolute; inset: 0; display: flex; }
+.shutters i {
+  position: relative;
+  width: calc(100% / 7 + 2px);
+  margin-left: -1px;
+  flex: none;
+  background: var(--carbon);
+}
+.shutters i::after {
+  position: absolute;
+  content: '';
+  inset: 0;
+  background: var(--lime);
+  transform-origin: top;
+  animation: stripe .6s calc(var(--i) * 48ms) var(--cut) both;
+}
+.impact { color: var(--paper); }
+.stamp {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .02em;
+  font-size: min(43cqw,49cqh);
+  line-height: .82;
+  letter-spacing: -.08em;
+  padding: .08em .08em .08em 0;
+  font-weight: 700;
+  overflow: hidden;
+  animation: lock 1s var(--out) both;
+}
+.stamp > span:first-child { animation: slug .62s .08s var(--out) both; }
+.stamp > span:last-child { animation: slug .62s .16s var(--out) both; --offset: -126%; }
+.stamp i {
+  width: .53em;
+  height: .53em;
+  margin: 0 -.02em 0 .05em;
+  color: var(--lime);
+  animation: spark .86s .08s var(--out) both;
+}
+.stamp svg { animation: rotate 3s linear infinite; }
+.art[data-exit="true"] .impact { animation: snap .32s ease-in both; }
+.art[data-exit="true"] .shutters i { animation: lift .53s calc(.095s + var(--i) * 52ms) var(--cut) both; }
+.art[data-exit="true"] .shutters i::after { animation: lip .52s calc(.095s + var(--i) * 52ms) var(--cut) both; transform-origin: bottom; }
+@keyframes stripe { from { transform: scaleY(1.02); } to { transform: scaleY(0); } }
+@keyframes slug { from { transform: translateY(var(--offset,126%)); } }
+@keyframes spark {
+  from { transform: rotate(-200deg) scale(0); }
+  68% { transform: rotate(8deg) scale(1.16); }
+  to { transform: rotate(0deg) scale(1); }
+}
+@keyframes lock {
+  from { transform: scale(1.52); }
+  72% { transform: scale(.965); }
+  to { transform: scale(1); }
+}
+@keyframes snap { to { transform: translateY(-6%) scale(.83); opacity: 0; } }
+@keyframes lift { to { transform: translateY(-101%); } }
+@keyframes lip { from { transform: scaleY(0); } to { transform: scaleY(.5); } }
+
+/* Ribbons. The rows travel in opposite directions, then peel apart. */
+.ribbons { background: var(--green); }
+.poster {
+  width: 100%;
+  display: grid;
+  animation: squareUp 1s var(--out) both;
+  color: var(--paper);
+  font-weight: 600;
+  font-size: min(14.8cqw,23.5cqh);
+  line-height: .92;
+  letter-spacing: -.069em;
+}
+@container (aspect-ratio < 4/5) {
+  .poster { font-size: 16.4cqw; scale: 1 1.48; }
+}
+.band {
+  --direction: 1;
+  display: grid;
+  justify-content: center;
+  overflow: hidden;
+  padding-block: .025em;
+}
+.band:nth-child(even) { --direction: -1; }
+.band:nth-child(3) { color: var(--lime); }
+.band:first-child, .band:last-child {
+  color: transparent;
+  -webkit-text-stroke: max(1px,.16cqmin) #b1d3ae;
+}
+.run {
+  display: flex;
+  flex: none;
+  gap: .24em;
+  align-items: center;
+  white-space: nowrap;
+  padding-right: .065em;
+  animation: slideIn .72s calc(var(--i) * 65ms) var(--out) both;
+}
+.run svg { width: .56em; height: .56em; flex: none; color: var(--lime); animation: rotate 2.5s linear infinite; }
+.band:nth-child(even) svg { animation-direction: reverse; }
+.art[data-exit="true"] .band { animation: launch .43s calc(var(--i) * 42ms) ease-in both; }
+.art[data-exit="true"] .ribbons { animation: slit .55s .24s var(--cut) both; }
+@keyframes squareUp {
+  from { transform: rotate(-16deg) scale(1.7); }
+  to { transform: rotate(-4deg) scale(1); }
+}
+@keyframes slideIn { from { transform: translateX(calc(115% * var(--direction))); } }
+@keyframes launch { to { transform: translateX(calc(-125% * var(--direction))); } }
+@keyframes slit { from { clip-path: inset(0); } to { clip-path: inset(50% 0); } }
+@keyframes typeIn { from { opacity: 0; transform: translateY(150%); } }
+@keyframes typeOut { to { opacity: 0; transform: translateY(-150%); } }
+@keyframes finish { to { visibility: hidden; } }
+@keyframes uncover { to { opacity: 0; visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .opening, .art { display: none; }
+  .art * { animation: none !important; }
 }

@@ -10,6 +10,7 @@ import { Loading, Notice, PageHeader, Panel, Segmented, Tabs, WEBSITE_TABS } fro
 import { Icon } from '../ui/icons'
 import { AnimationPicker } from './AnimationPicker'
 import { ToolboxSettings } from './ToolboxSettings'
+import { OpeningPicker } from './OpeningPicker'
 import { RolesSize } from './RolesSize'
 import { TechTools } from './TechTools'
 import { AddedContent, SectionDetails, SectionFields } from './SectionForm'
@@ -142,6 +143,7 @@ export function ContentEditor() {
         </Panel>
       )}
       {def?.animation && <AnimationPicker section={def.animation} journey={page} onPreview={() => scrollTo(section.id, 0.5)} />}
+      {def?.id === 'prelude' && <OpeningPicker />}
       {def?.rolesSize && <RolesSize />}
       {def?.toolbox && <TechTools />}
       {def?.toolbox && <ToolboxSettings />}

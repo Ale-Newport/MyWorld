@@ -3815,6 +3815,7 @@
         {
           "id": "prelude",
           "kind": "chapter",
+          "opening": "impact",
           "hidden": false,
           "title": "Intro",
           "label": "PRELUDE",

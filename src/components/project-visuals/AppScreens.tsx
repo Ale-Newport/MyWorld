@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { nearestTurn, phoneFrame, phonePath } from './phoneOrbit'
 import type { ProjectVisualProps } from './types'
 import s from './AppScreens.module.css'
 
@@ -16,43 +17,47 @@ type Props = ProjectVisualProps & {
   onSelect?: (index: number) => void
 }
 
-export function AppScreens({ project, progress, reducedMotion, interactive, screen, onSelect }: Props) {
+export function AppScreens({ project, progress, reducedMotion, interactive, screen, onSelect, active }: Props) {
   const gym = project?.id === 'gym-app'
   const shots = gym ? forge : wyllex
   const [manual, pick] = useState<number | null>(null)
   const index = screen ?? manual ?? Math.round((progress ?? 0) * (shots.length - 1))
-  const position = index / (shots.length - 1)
-  const style = {
-    '--slide': -100 * index + '%',
-    '--lean': (position - .5) * 4 + 'deg',
-    '--lift': (position - .5) * 4 + '%',
-  } as CSSProperties
+  const phones = useRef<HTMLDivElement>(null)
+  const turn = useRef(index)
+
+  useLayoutEffect(() => {
+    const group = phones.current
+    const from = turn.current
+    const to = nearestTurn(from, index)
+    turn.current = to
+    if (!group || !group.animate || active === false || reducedMotion || from === to) return
+    const duration = 450 + 200 * Math.abs(to - from)
+    const flights = Array.from(group.children, (node, i) =>
+      node.animate(phonePath(i, from, to), { duration, easing: 'cubic-bezier(.32,.06,.21,1)' }))
+    // React has already set the final static style. An interrupted turn
+    // continues from its eased position, never from a former destination.
+    return () => {
+      const progress = flights[0]?.effect?.getComputedTiming().progress ?? 1
+      turn.current = from + (to - from) * progress
+      for (const flight of flights) flight.cancel()
+    }
+  }, [index, active, reducedMotion])
 
   return (
-    <div className={s.stage} data-still={!!reducedMotion} style={style}>
+    <div className={s.stage} data-still={!!reducedMotion}>
       <div className={s.orbit} aria-hidden="true">
         <svg viewBox="0 0 400 400" fill="none" stroke="currentColor">
           <circle cx="200" cy="200" r="188" strokeDasharray="1 6" />
           <circle cx="200" cy="200" r="166" strokeWidth=".45" />
           <path d="M0 200h400M200 0v400" strokeWidth=".5" />
-          <circle className={s.arc} cx="200" cy="200" r="188" stroke="var(--accent)" pathLength="1" strokeDasharray="1" strokeDashoffset={.92 - position * .9} transform="rotate(-90 200 200)" />
+          <circle className={s.arc} cx="200" cy="200" r="188" stroke="var(--accent)" pathLength="1" strokeDasharray="1" strokeDashoffset={.92 - index * .3} transform="rotate(-90 200 200)" />
         </svg>
       </div>
-      {/* Three permanent shells. Only the continuous strip inside each screen
-          slides, so no overlapping devices ever exchange stacking order. */}
-      <div className={s.phones}>
-        {[-1, 1, 0].map(side => (
-          <div key={side} data-device={side} className={s.phone} aria-hidden={side !== 0}>
-            <div className={s.viewport}>
-              <div className={s.strip}>
-                {shots.map((_, i) => {
-                  const [file, label] = shots[(i + side + shots.length) % shots.length]
-                  return <img key={file} src={'/assets/showcase/' + (gym ? 'forge-' : 'wyllex-') + file + '.webp'}
-                    alt={side === 0 ? project?.title + ' · ' + label : ''} aria-hidden={i !== index}
-                    width="600" height="1304" decoding="async" draggable={false} />
-                })}
-              </div>
-            </div>
+      <div ref={phones} className={s.phones}>
+        {shots.map(([file, label], i) => (
+          <div key={file} data-device={i} className={s.phone} aria-hidden={i !== index} style={phoneFrame(i, index)}>
+            <img src={'/assets/showcase/' + (gym ? 'forge-' : 'wyllex-') + file + '.webp'}
+              alt={project?.title + ' · ' + label} width="600" height="1304" decoding="async" draggable={false} />
           </div>
         ))}
       </div>

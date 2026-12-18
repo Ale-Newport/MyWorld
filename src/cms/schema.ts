@@ -143,7 +143,8 @@ export const section = z.object({
   animation: sectionAnimation.optional(),
   /** The Tech Toolbox section only. Absent: counts and names both shown. */
   toolbox: toolboxDisplay.optional(),
-  /** The prelude only: how large the rotating roles under the name are set, as a multiple of their default size. */
+  /** Home prelude. The opening and subtitle size are independent choices. */
+  opening: z.enum(['bloom', 'impact', 'ribbons']).optional(),
   rolesSize: z.number().min(0.6).max(2).optional(),
 })
 export type Section = z.infer<typeof section>

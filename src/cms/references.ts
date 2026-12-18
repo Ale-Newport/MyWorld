@@ -51,6 +51,7 @@ export function validateSiteReferences(doc: SiteDocument): ReferenceProblem[] {
         if (!isAnimatedSection(s.id)) problems.push({ path: `journeys.${key}.sections.${i}.animation`, message: `“${s.title}” has no choice of animation` })
         else if (!option || option.section !== s.id) problems.push({ path: `journeys.${key}.sections.${i}.animation`, message: `“${s.animation.id}” is not one of the animations for “${s.title}”` })
       }
+      if (s.opening && (key !== 'home' || s.id !== 'prelude')) problems.push({ path: `journeys.${key}.sections.${i}.opening`, message: 'Choose an opening on the home prelude.' })
       if (s.toolbox && s.id !== 'toolbox') problems.push({ path: `journeys.${key}.sections.${i}.toolbox`, message: `Toolbox settings belong to the Tech Toolbox section, not “${s.title}”` })
     })
     if (!doc.journeys[key].sections.some((s) => !s.hidden)) problems.push({ path: `journeys.${key}`, message: `The ${key} page would have no visible sections` })
