@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer'
 import { env } from './env.ts'
 import type { SiteDocument } from '@/cms/schema'
+import { withLiveSettings, type LiveSettings } from '../cms/liveSettings.ts'
 import { ValidationError } from './errors.ts'
 
 /* ============================================================
@@ -15,7 +16,7 @@ import { ValidationError } from './errors.ts'
    rebuilds from the commit, so a setting goes live a minute or
    two after Publish.
 
-   Only `settings` is taken from the admin's document. The rest of
+   Only settings and the home opening can be submitted. The rest of
    the file is read fresh from the repository at that moment, so a
    publish from the editor that is still deploying is never
    overwritten. Needs three Worker settings: GITHUB_TOKEN (a
@@ -61,7 +62,7 @@ async function call(path: string, init: RequestInit & { token: string; conflict?
 }
 
 /** Commit the given settings into the site file. Returns the commit. */
-export async function publishSettings(settings: unknown, actorName: string): Promise<{ commit: string; url: string }> {
+export async function publishSettings(changes: LiveSettings, actorName: string): Promise<{ commit: string; url: string }> {
   const t = target()
   if (!t) throw new ValidationError('Publishing from the web needs the GITHUB_TOKEN and GITHUB_REPO settings on the Worker. Until they are set, change settings in the editor on your own machine.')
   const { validateSite } = await import('./site.ts')
@@ -69,8 +70,10 @@ export async function publishSettings(settings: unknown, actorName: string): Pro
   const current = await call(`${file}?ref=${encodeURIComponent(t.branch)}`, { token: t.token })
   const text = Buffer.from(String(current.content), 'base64').toString('utf8')
   const doc = JSON.parse(text) as SiteDocument
-  const next = validateSite({ ...doc, settings })
-  const body = JSON.stringify(next, null, 2) + '\n'
+  const updated = withLiveSettings(doc, changes)
+  const next = validateSite(updated)
+  // Preserve the order and optional fields of unrelated content in Git.
+  const body = JSON.stringify({ ...updated, settings: changes.settings === undefined ? doc.settings : next.settings }, null, 2) + '\n'
   if (body === text) throw new ValidationError('Nothing changed: these settings are already published.')
   const result = await call(file, {
     token: t.token,

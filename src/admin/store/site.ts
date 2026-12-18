@@ -2,6 +2,7 @@
 
 import { create } from 'zustand'
 import type { SiteDocument } from '@/cms/schema'
+import { liveSettings } from '@/cms/liveSettings'
 import type { Head } from '@/server/revisions'
 import { api, AdminError } from '../api'
 import { toast } from '../toast'
@@ -134,10 +135,16 @@ export const useSiteStore = create<SiteStore>((set, get) => ({
     const s = get()
     if (s.live) {
       // The deployed admin has no draft: the settings go straight into a commit.
+      if (!s.doc) return false
+      const changes = liveSettings(s.doc, s.published)
+      if (!Object.keys(changes).length) {
+        set({ savedVersion: s.version })
+        return true
+      }
       set({ publishing: true })
       try {
-        await api('/api/admin/site/publish', { method: 'POST', json: { doc: { settings: s.doc?.settings } } })
-        set({ savedVersion: s.version })
+        await api('/api/admin/site/publish', { method: 'POST', json: { doc: changes } })
+        set({ savedVersion: s.version, published: s.doc })
         toast('Published — the website updates in a minute or two', 'ok')
         return true
       } catch (error) {

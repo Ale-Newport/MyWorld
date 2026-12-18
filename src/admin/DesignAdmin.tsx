@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useSiteStore } from './store/site'
 import { DraftBar } from './DraftBar'
+import { OpeningPicker } from './website/OpeningPicker'
 import { Loading, Notice, PageHeader } from './ui/kit'
 import { DESIGNS, PREVIEW_COOKIE, PREVIEW_QUERY, resolveDesign, type DesignId } from '@/designs/registry'
 import s from './DesignAdmin.module.css'
@@ -127,6 +128,9 @@ export function DesignAdmin({ editor }: { editor: boolean }) {
         </Notice>
       )}
 
+      <div style={{ marginBottom: 16 }}>
+        <OpeningPicker />
+      </div>
       <div className={s.cards}>
         {DESIGNS.map((d) => {
           const isChosen = chosen === d.id

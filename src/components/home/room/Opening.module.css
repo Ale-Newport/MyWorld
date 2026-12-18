@@ -49,7 +49,7 @@
 /* Mobile WebKit can reserve a scrollbar in a fixed inset, even though
    the chapter below it spans the whole layout viewport. */
 @media (pointer: coarse) {
-  .opening .art[data-graphic="composition"] { width: 100vw; }
+  .opening .art { width: 100vw; }
 }
 .composition { height: 100svh; }
 .composition > .block { pointer-events: none; }
@@ -130,6 +130,141 @@
 @keyframes mark { from { transform: scale(0); } }
 @keyframes rule { from { transform: scaleX(0); } }
 @keyframes upright { from { transform: scaleY(0); } }
+
+/* Pórtico. Each pair of flutes travels just far enough to clear its
+   edge. The centre pair passes in front of the rest. */
+.portico {
+  --stone: #fbf9f4;
+  --flute: linear-gradient(90deg, #d2caba, #f2eee5 4.5%, #faf7ef 22%, #ede8dd 55%, #e5dfd3 83%, #dcd6c9 94%, #c1b9aa);
+  --ink: #201e18;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+:global(:root[data-theme="dark"]) .portico {
+  --stone: #1a1916;
+  --flute: linear-gradient(90deg, #11110e, #37352f 5%, #48453d 22%, #32302c 55%, #282720 83%, #11110f);
+  --ink: #f2eee6;
+}
+.column {
+  position: relative;
+  height: 100%;
+  flex: 1;
+  z-index: calc(6 - var(--i));
+  background: var(--flute);
+  box-shadow: 0 0 0 1px var(--stone), 0 0 1.6cqw #251f1826;
+}
+.column::before, .column::after { content: ''; position: absolute; }
+.column::before {
+  inset: 0;
+  background: var(--stone);
+  opacity: .53;
+  animation: glint .54s calc(var(--i) * .092s) ease-in-out both;
+}
+.column::after {
+  inset: 0 6%;
+  border-inline: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  box-shadow: inset 1px 0 var(--stone), 1px 0 var(--stone);
+  animation: upright .73s calc(.03s + var(--i) * .055s) var(--out) both;
+}
+.seal {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 1.6cqmin;
+  color: var(--ink);
+}
+.seal::before, .seal::after {
+  content: '';
+  width: 24cqw;
+  height: 1cqmin;
+  background: radial-gradient(circle at var(--dot, .5cqmin) 50%, currentColor .3cqmin, transparent .35cqmin),
+              linear-gradient(currentColor 0 0) center / 98% 1px no-repeat;
+  opacity: .55;
+  transform-origin: right;
+  animation: rule .52s var(--out) both;
+}
+.seal::after { --dot: calc(100% - .5cqmin); transform-origin: left; }
+.monogram {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 .36em;
+  height: 1.63em;
+  font-size: clamp(18px, 6.75cqmin, 96px);
+  font-weight: 550;
+  letter-spacing: -.04em;
+  background: var(--ink);
+  color: var(--stone);
+  overflow: hidden;
+  animation: press .72s var(--out) both;
+}
+.monogram span { animation: slug .49s .04s var(--out) both; }
+.monogram span + span { --offset: -150%; animation-delay: .115s; }
+.art[data-graphic="portico"][data-exit="true"] { animation-duration: 1.23s; }
+.art[data-exit="true"] .column { animation: part .895s calc(var(--i) * .065s) ease-in-out both; }
+.art[data-exit="true"] .seal { animation: dissolve .22s ease-in both; }
+@keyframes glint { 50% { opacity: .08; } }
+@keyframes press { from { transform: scale(1.54); } }
+@keyframes part { to { transform: translateX(calc(var(--side) * (52cqw - var(--i) * 100%))); } }
+@keyframes dissolve { to { opacity: 0; transform: scale(.78); } }
+
+/* Meridiano. The face of the instrument is sized to the short edge.
+   Its aperture uses the long edge so the far corners always clear. */
+.meridian {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #f2eee6;
+}
+.sky { position: absolute; inset: 0; }
+.instrument {
+  position: relative;
+  width: min(95cqw, 85cqh);
+  aspect-ratio: 1;
+  animation: orient 1.08s var(--out) both;
+}
+/* The viewBox is centred on (0, 0), including the nested orbit groups. */
+.instrument g, .instrument ellipse { transform-origin: 0 0; }
+.ticks { opacity: .6; animation: graduate .86s var(--out) both; }
+.orbits { animation: rotate 24s linear; }
+.orbits ellipse { animation: trace .86s calc(var(--i) * .014s) var(--out) both; }
+.needle { animation: sweep 1.34s cubic-bezier(.18,.85,.38,1) both; }
+.hub { animation: mark .59s .31s ease-in-out both; }
+.latitude, .longitude {
+  position: absolute;
+  top: 50%;
+  left: 13.6%;
+  translate: -50% -50%;
+  font: 500 clamp(6px,1.6cqmin,16px)/1 var(--font-mono, monospace);
+  letter-spacing: .15em;
+  animation: typeIn .48s .2s var(--out) both;
+}
+.longitude { left: 86.4%; }
+@container (aspect-ratio < 6/5) {
+  .latitude, .longitude { left: 50%; top: 8%; font-size: clamp(7px,2.45cqmin,15px); }
+  .longitude { top: 92%; }
+}
+.art[data-graphic="meridian"][data-exit="true"] { animation-duration: .88s; }
+.art[data-exit="true"] .sky { animation: fadeDial .15s .72s both; }
+.art[data-exit="true"] .aperture { animation: aperture .86s cubic-bezier(.55,0,.43,1) both; }
+.art[data-exit="true"] .rim { animation: rim .86s cubic-bezier(.55,0,.43,1) both; }
+.art[data-exit="true"] .instrument { animation: expand .53s ease-in both; }
+.art[data-exit="true"] :is(.latitude, .longitude, .hub) { animation: fadeDial .2s both; }
+@keyframes orient { from { transform: scale(.2) rotate(68deg); } }
+@keyframes graduate { from { opacity: 0; transform: rotate(-60deg); } }
+@keyframes trace {
+  from { opacity: .15; transform: rotate(-120deg) scaleY(.15); }
+  to { opacity: .55; transform: none; }
+}
+@keyframes sweep { from { transform: rotate(-360deg); } }
+@keyframes expand { to { transform: scale(1.65); opacity: 0; } }
+@keyframes aperture { from { r: 100px; } to { r: 246px; } }
+@keyframes rim { from { r: 0; } to { r: 146px; } }
 
 /* Bloom. A rotating pinwheel of folded leaves, on the wall's own paper. */
 .bloom, .impact, .ribbons {

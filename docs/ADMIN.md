@@ -25,7 +25,7 @@ The admin has these places:
 | ↳ History | `/admin/history` | Every revision of the website and the world, restore, the activity log, storage clean-up, **Reload from git** |
 | **World** (editor only) | `/admin/world` | The world editor (map, 3D, terrain, test drive) inside the admin |
 | **Audience** | `/admin/analytics` | First-party, cookieless statistics: what was actually recorded |
-| **Design** | `/admin/design` | Which design the public site wears (Original or Atlas), with live previews of both; see [Design](#design) |
+| **Design** | `/admin/design` | Choose Original or Atlas and preview both designs. Under **Opening animation**, select Composición, Pórtico, Meridiano, Bloom, Impact or Ribbons for the Original homepage. Use **Replay opening** to preview it, then **Publish** to deploy it. |
 | **GitHub** | `/admin/github` | The daily GitHub sync: status, history, **Sync now**, rules and per-project overrides; see [GitHub projects](#github-projects) |
 | **Settings** (deployed only) | `/admin/settings` | Title, description, typeface, navigation, world entrance, leaf transition, analytics. In the editor this place is **Site images**: the favicon and the share image |
 

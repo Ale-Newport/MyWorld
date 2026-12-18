@@ -43,6 +43,60 @@ function Composition({ name, rolesSize = 1 }: Identity) {
   </div>
 }
 
+function Portico({ initials }: Identity) {
+  return <div className={s.portico}>
+    {Array.from({ length: 12 }, (_, index) => {
+      const left = index < 6
+      return <div key={index} className={s.column}
+        style={{ '--i': left ? 5 - index : index - 6, '--side': left ? -1 : 1 } as CSSProperties} />
+    })}
+    <div className={s.seal}>
+      <div className={s.monogram} data-entrance="">
+        <span>{initials[0]}</span><span>{initials.slice(1)}</span>
+      </div>
+    </div>
+  </div>
+}
+
+function Meridian({ initials }: Identity) {
+  return <div className={s.meridian}>
+    {/* A wide stroke covers the viewport. Increasing its radius opens a
+        transparent centre, with the live room directly underneath. */}
+    <svg className={s.sky} viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid slice" fill="none">
+      <circle className={s.aperture} r="100" stroke="#191a17" strokeWidth="200" />
+      <circle className={s.rim} r="0" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+    </svg>
+    <div className={s.instrument} data-entrance="">
+      <svg viewBox="-340 -340 680 680" fill="none" stroke="currentColor">
+        <path d="M-339 0H339 M0 -339V339" opacity=".22" />
+        <circle r="286" opacity=".17" />
+        <circle r="244" opacity=".55" />
+        {/* Three concentric graduations, with 120, 24 and 12 divisions. */}
+        <g className={s.ticks}>
+          <circle r="258.5" pathLength="120" strokeWidth="5" strokeDasharray=".065 .935" />
+          <circle r="261.5" pathLength="24" strokeWidth="11" strokeDasharray=".016 .984" />
+          <circle r="265" pathLength="12" strokeWidth="18" strokeDasharray=".012 .988" />
+        </g>
+        <g className={s.orbits}>
+          {Array.from({ length: 12 }, (_, i) => <g key={i} transform={`rotate(${i * 15})`}>
+            <ellipse rx="66" ry="244" style={step(i)} />
+          </g>)}
+        </g>
+        <g className={s.needle}>
+          <circle cy="-244" r="10" fill="currentColor" stroke="none" />
+        </g>
+        <g className={s.hub}>
+          <circle r="62" fill="#191a17" stroke="none" />
+          <circle r="58" opacity=".4" />
+          <text y="15" textAnchor="middle" fill="currentColor" stroke="none" fontSize="42" letterSpacing="-3">{initials}</text>
+        </g>
+      </svg>
+    </div>
+    <span className={s.latitude}>51.5072° N</span>
+    <span className={s.longitude}>0.1276° W</span>
+  </div>
+}
+
 function Spark() {
   return <svg aria-hidden="true" viewBox="-50 -50 100 100" fill="currentColor">
     {Array.from({ length: 6 }, (_, i) =>
@@ -96,7 +150,7 @@ function Ribbons({ name }: Identity) {
 export function OpeningArt({ variant, opening, name, initials, rolesSize, preview, onFinish }: Identity & {
   variant: OpeningStyle; opening: boolean; preview?: boolean; onFinish?: () => void
 }) {
-  const Graphic = { composition: Composition, bloom: Bloom, impact: Impact, ribbons: Ribbons }[variant]
+  const Graphic = { composition: Composition, portico: Portico, meridian: Meridian, bloom: Bloom, impact: Impact, ribbons: Ribbons }[variant]
   return <div className={s.art} data-graphic={variant} data-exit={opening} data-preview={preview} aria-hidden="true"
     onAnimationEnd={e => { if (opening && e.currentTarget === e.target) onFinish?.() }}>
     <Graphic name={name} initials={initials} rolesSize={rolesSize} />

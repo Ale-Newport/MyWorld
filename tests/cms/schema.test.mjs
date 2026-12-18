@@ -47,7 +47,7 @@ test('animations must belong to their section; toolbox settings only to the tool
 test('opening styles round-trip on the home prelude and stay out of other chapters', () => {
   const section = { id: 'prelude', kind: 'chapter', title: 'Intro', label: 'Intro', group: 'Home', vh: 3, quickVh: 1 }
   assert.equal(S.section.parse(section).opening, undefined)
-  for (const opening of ['composition', 'bloom', 'impact', 'ribbons']) {
+  for (const opening of ['composition', 'portico', 'meridian', 'bloom', 'impact', 'ribbons']) {
     assert.equal(S.section.parse({ ...section, opening }).opening, opening)
   }
   assert.equal(S.section.safeParse({ ...section, opening: 'unknown' }).success, false)

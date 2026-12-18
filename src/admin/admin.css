@@ -191,6 +191,29 @@
 .admin-root .a-panel-head h2 { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
 .admin-root .a-panel-head .a-sub { font-size: 12.5px; margin-top: 2px; }
 .admin-root .a-panel-body { display: grid; gap: 14px; padding: 14px 18px 18px; }
+.admin-root .opening-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 16px; align-items: center; min-width: 0; }
+.admin-root .opening-picker .field, .admin-root .opening-picker .stack { min-width: 0; }
+.admin-root .opening-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #f6f0e6 url('/home-room/still-landscape.webp') center / cover;
+  color: #1a1712;
+}
+.admin-root .opening-title {
+  text-align: center;
+  font: 500 1em/.82 var(--font-display);
+  font-kerning: none;
+  text-transform: uppercase;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+.admin-root .opening-title > :last-child { margin-left: .06em; }
 .admin-root details.a-more { border-top: 1px solid var(--a-line); padding-top: 10px; }
 .admin-root details.a-more > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--a-ink-2); }
 .admin-root details.a-more > summary::-webkit-details-marker { display: none; }
