@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { PinnedScreens } from './PinnedScreens'
 import { Chapter } from '../Chapter'
 import { TagRow } from '../parts'
 import { useSite } from '@/cms/context'
@@ -26,6 +27,7 @@ export function Showcase({ chapter }: { chapter: Meta }) {
   const reduced = useJourney(st => st.reducedMotion)
   const [t, set] = useState<number | null>(null)
   useChapterFrame(chapter.id, (progress, active) => {
+    if (forge || wyllex) return
     // The pinned part ends one viewport before the chapter does.
     const end = chapter.index === journeys.projects.chapters.length - 1 ? 1 : 1 - 1 / chapter.vh
     const next = Math.min(1, Math.max(0, progress / end))
@@ -47,7 +49,9 @@ export function Showcase({ chapter }: { chapter: Meta }) {
           </div>
         </div>
         <div className={s.drawing} data-product={forge || wyllex}>
-          {t !== null && <ProjectVisual project={project} progress={t} active interactive reducedMotion={reduced} />}
+          {forge || wyllex
+            ? <PinnedScreens project={project} reduced={reduced} />
+            : t !== null && <ProjectVisual project={project} progress={t} active interactive reducedMotion={reduced} />}
         </div>
         {chapter.index === journeys.projects.chapters.length - 1 && <Link className={s.back} href="/">← Back to the portfolio</Link>}
       </div>

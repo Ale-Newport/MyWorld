@@ -29,6 +29,18 @@ test('the Wyllex and FORGE chapters use distinct, stable project identities', ()
   assert.equal(forge.assets.screenshots.length, 4)
 })
 
+test('old Focus selections resolve once at the saved Wyllex position', () => {
+  const wyllex = 'gh-wyllex-web'
+  const placements = { projects: ['focus'], universe: ['focus', 'gym-app', wyllex], world: [wyllex, 'focus'] }
+  const config = syncConfig.parse({ ...defaultConfig(), placements })
+  assert.deepEqual(config.placements, { projects: [wyllex], universe: ['gym-app', wyllex], world: [wyllex] })
+  assert.deepEqual(selectProjects([{ id: wyllex }], placements.projects), [{ id: wyllex }])
+  assert.deepEqual(defaultShows([{ id: 'focus' }], new Set(['focus'])), [])
+  assert.ok(!site.projects.some(p => p.slug === 'focus'))
+  assert.ok(!site.techNodes.some(t => t.evidence.includes('focus')))
+  for (const list of Object.values(snapshot.placements ?? {})) assert.ok(!list.includes('focus'))
+})
+
 test('every repository in the published snapshot has a specific motion design', () => {
   for (const { projectId } of snapshot.repos) {
     const motion = site.projects.find(p => p.id === projectId)?.presentation.motionComponent

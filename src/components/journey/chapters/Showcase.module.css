@@ -10,8 +10,8 @@
 .actions a:first-child,.actions a:hover { color: var(--accent); border-color: currentColor; }
 .drawing { position: relative; grid-column: 6 / -1; min-height: 0; min-width: 0; align-self: stretch; }
 .back { position: absolute; left: var(--gutter-left); bottom: 9svh; }
-@media(max-width: 820px) and (orientation: portrait) {
-  .stage { --stage-rows: auto minmax(0,1fr); --stage-row-gap: 1.25rem; --stage-top: 10svh; --stage-bottom: 11svh; }
+@media(max-width: 1100px) and (orientation: portrait) {
+  .stage { --stage-rows: auto minmax(0,1fr); --stage-row-gap: 1.25rem; --stage-top: calc(max(4.25rem, 10svh) + env(safe-area-inset-top, 0px)); --stage-bottom: calc(max(4.5rem, 11svh) + env(safe-area-inset-bottom, 0px)); }
   .copy,.drawing { grid-column: 1/-1; }
   .title,.title[data-long='true'] { font-size: clamp(2rem, min(11vw,6.4svh),4rem); }
   .intro { font-size: clamp(.88rem,1.95svh,1.1rem); line-height: 1.38; max-width: 54ch; }
@@ -19,8 +19,12 @@
   .actions { margin-top: .65rem; }
   .back { bottom: 7.6svh; }
 }
+@media(max-height:680px) and (orientation:portrait) {
+  .stage { --stage-row-gap: .65rem; }
+  .actions { margin-top:.35rem; gap:.8rem; }
+}
 @media(max-height:570px) and (orientation:landscape) {
-  .stage { --stage-top: 3.8rem; --stage-bottom: 3.8rem; }
+  .stage { --stage-top: calc(4rem + env(safe-area-inset-top, 0px)); --stage-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
   .title,.title[data-long='true'] { font-size: 7.8svh; }
   .tools,.back { display:none; }
   .intro { font-size: .79rem; line-height:1.3; }

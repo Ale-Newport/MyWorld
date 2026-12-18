@@ -23,9 +23,8 @@ import { heroProjects } from '@/content/projects'
    parallel threads. The shape is the same; the reading is by
    KIND rather than by which thread happened to be long.
 
-   `Focus` is the one entry both `experience` and `projects`
-   claim. It is a role with a real date range, so it runs on the
-   work lane and the projects lane does not repeat it.
+   Entries that appear in both experience and projects use
+   the work lane, where the full date range is available.
    ============================================================ */
 
 export type TrackId = 'education' | 'work' | 'projects'

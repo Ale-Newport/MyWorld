@@ -115,7 +115,8 @@
 @media (max-width: 960px) {
   .stage {
     --stage-rows: auto auto minmax(0, 1fr) auto;
-    --stage-top: clamp(4.75rem, 10svh, 6.5rem);
+    --stage-top: calc(clamp(4.75rem, 10svh, 6.5rem) + env(safe-area-inset-top, 0px));
+    --stage-bottom: calc(clamp(5rem, 11svh, 7rem) + env(safe-area-inset-bottom, 0px));
   }
   .head { grid-column: 1 / -1; grid-row: 1; }
   .filters {
@@ -144,10 +145,33 @@
   .labelDesc { display: none; }
 }
 
-/* A phone on its side has almost no height: the heading shrinks to
-   its tag and title, and the count line gives way. */
-@media (max-height: 520px) and (orientation: landscape) {
-  .stage { --stage-top: 4.25rem; --stage-bottom: 3.75rem; --stage-row-gap: 0.6rem; }
-  .count { display: none; }
-  .title { font-size: 1.5rem; }
+.filters select { display: none; }
+
+/* On a landscape phone the archive gets the full usable height. The native
+   menu leaves space for the projects and a separate row of paging controls. */
+@media (max-height: 540px) and (orientation: landscape) {
+  .stage {
+    --stage-top: calc(4rem + env(safe-area-inset-top, 0px));
+    --stage-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+    --stage-row-gap: .5rem;
+    --stage-rows: 1fr auto 1fr;
+  }
+  .head, .filters, .footer { grid-column: 1 / 5; margin-right: 1rem; }
+  .head { align-self: end; gap: .45rem; }
+  .title { font-size: clamp(1.35rem, 6svh, 2rem); }
+  .count, .readout, .filter { display: none; }
+  .filters { mask-image: none; margin-left: 0; padding: 0; }
+  .filters select {
+    display: block;
+    width: 100%;
+    height: 2.4rem;
+    font: 500 .77rem var(--font-mono);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    padding-inline: .35rem;
+  }
+  .visual { grid-column: 5 / -1; grid-row: 1 / 4; }
+  .footer { grid-row: 3; align-items: start; align-self: start; min-height: 0; }
+  .cross { font-size: .62rem; white-space: normal; }
 }

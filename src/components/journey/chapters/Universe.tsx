@@ -37,6 +37,7 @@ export function Universe() {
   const [hovered, setHovered] = useState<string | null>(null)
   const setActiveProject = useJourney((s) => s.setActiveProject)
 
+  const filters = universeFilters.filter(f => f.id === 'all' || projects.some(f.match))
   const active = universeFilters.find((f) => f.id === filter)
   const visibleList = useMemo(() => (active ? projects.filter(active.match) : projects), [active, projects])
   const visible = useMemo(() => new Set(visibleList.map((p) => p.id)), [visibleList])
@@ -60,7 +61,10 @@ export function Universe() {
         </E>
 
         <E cms="universe.filters" as="div" kind="container" label="Filters" className={styles.filters} role="group" aria-label="Filter projects" data-room-reserve="0">
-          {universeFilters.filter(f => f.id === 'all' || projects.some(f.match)).map((f) => (
+          <select aria-label="Project category" value={filter} onChange={e => setFilter(e.target.value)}>
+            {filters.map(f => <option key={f.id} value={f.id}>{f.label} · {projects.filter(f.match).length}</option>)}
+          </select>
+          {filters.map((f) => (
             <button
               key={f.id}
               type="button"

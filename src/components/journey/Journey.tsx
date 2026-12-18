@@ -87,7 +87,7 @@ function reserve(id: ChapterId) {
 /* How long after the room's first frame the second canvas is made (see the effect in Journey). */
 const CANVAS_AFTER_ROOM_MS = 1200
 
-const CHAPTER_COMPONENTS: Record<ChapterId, React.ComponentType> = {
+const CHAPTER_COMPONENTS: Record<ChapterId, React.ComponentType | null> = {
   prelude: dynamic(() => import('./chapters/Prelude').then((m) => m.Prelude), { loading: reserve('prelude') }),
   about: dynamic(() => import('./chapters/About').then((m) => m.About), { loading: reserve('about') }),
   toolbox: dynamic(() => import('./chapters/Toolbox').then((m) => m.Toolbox), { loading: reserve('toolbox') }),
@@ -96,7 +96,7 @@ const CHAPTER_COMPONENTS: Record<ChapterId, React.ComponentType> = {
   contact: dynamic(() => import('./chapters/Contact').then((m) => m.Contact), { loading: reserve('contact') }),
   pansofia: dynamic(() => import('./chapters/Pansofia').then((m) => m.Pansofia), { loading: reserve('pansofia') }),
   teaching: dynamic(() => import('./chapters/Teaching').then((m) => m.Teaching), { loading: reserve('teaching') }),
-  focus: dynamic(() => import('./chapters/Focus').then((m) => m.Focus), { loading: reserve('focus') }),
+  focus: null, // Legacy anchor for Wyllex, rendered by Showcase.
   gym: dynamic(() => import('./chapters/Gym').then((m) => m.Gym), { loading: reserve('gym') }),
   metaview: dynamic(() => import('./chapters/Metaview').then((m) => m.Metaview), { loading: reserve('metaview') }),
   chess: dynamic(() => import('./chapters/Chess').then((m) => m.Chess), { loading: reserve('chess') }),

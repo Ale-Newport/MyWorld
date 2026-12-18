@@ -1,3 +1,4 @@
+import { canonicalProjects } from '../../cms/placements.ts'
 import { z } from 'zod'
 import { isSafeHref, isSafeSrc } from '../../cms/safe.ts'
 import { CATALOG_GROUPS } from '../../cms/catalog.ts'
@@ -45,6 +46,7 @@ export type RepoSettings = z.infer<typeof repoSettings>
 
 const sequence = z.array(z.string().max(120).regex(/^[a-z0-9][a-z0-9._:-]*$/i)).max(1000)
   .refine(ids => new Set(ids).size === ids.length, 'Each project can appear only once')
+  .transform(canonicalProjects)
 
 export const syncConfig = z.object({
   version: z.literal(1),

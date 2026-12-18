@@ -1,15 +1,91 @@
-.opening { position:fixed; inset:0; z-index:105; background:var(--bg-primary); color:var(--text-primary); display:grid; place-items:center; align-content:center; gap:.8rem; pointer-events:none; font:500 .68rem/1 var(--font-mono); text-transform:uppercase; letter-spacing:.16em; transition:opacity .43s ease-out,visibility .43s; animation:leave .34s 3.2s forwards; }
-.opening svg { color:var(--accent); }
-.mark { font-size:1.25rem; padding:.5em; border:1px solid; letter-spacing:-.035em; }
-.vine { stroke-dasharray:1; animation:grow 1.1s ease-out both; }
-.leaf { animation:bud .72s var(--ease-out-expo) both; }
-@keyframes grow { from { stroke-dashoffset:1; } }
-@keyframes bud { from { transform:scale(0); } }
-@keyframes leave { to { opacity:0; visibility:hidden; } }
-:global(body:has([data-room-host][data-ready=true])) .opening,
-:global(body:has([data-room-host][data-fallback=true] img[data-loaded])) .opening { opacity:0; visibility:hidden; }
+.opening {
+  position:fixed;
+  inset:0;
+  z-index:105;
+  overflow:hidden;
+  pointer-events:none;
+  display:grid;
+  place-items:center;
+  color:var(--text-primary);
+  /* Even a failed hydration must never keep the page covered. */
+  animation:uncover .3s 4.4s forwards;
+}
+.veil {
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse at center, transparent 34%, color-mix(in oklab,var(--accent) 6%,transparent)),
+    var(--bg-primary);
+}
+.seal {
+  --size:clamp(10rem,min(29svh,44vw),15rem);
+  display:grid;
+  justify-items:center;
+  position:relative;
+  transform:translateY(-.8rem);
+}
+.emblem { width:var(--size); animation:arrive .78s var(--ease-out-expo) both; }
+.portico { width:100%; display:block; overflow:visible; }
+.arch,.inner,.stem { stroke-dasharray:1; animation:trace .72s cubic-bezier(.34,.04,.24,1) both; }
+.inner { animation-delay:.07s; }
+.stone,.star { animation:imprint .42s .3s both; }
+.letters {
+  font:500 49px var(--font-display);
+  letter-spacing:-.065em;
+  animation:imprint .54s .1s both;
+}
+.star,.sprig { color:var(--accent); }
+.leaf { transform-origin:0 0; animation:unfold .42s var(--ease-out-expo) both; }
+.name {
+  font:500 clamp(.66rem,1.1vw,.8rem)/1.25 var(--font-mono);
+  text-transform:uppercase;
+  letter-spacing:.23em;
+  padding-left:.23em;
+  margin-top:.75rem;
+  animation:imprint .52s .19s both;
+}
+.rule {
+  width:calc(var(--size)*.76);
+  position:relative;
+  height:1px;
+  margin-top:1.4rem;
+  background:var(--border-strong);
+  overflow:hidden;
+  animation:line .65s .2s var(--ease-out-expo) both;
+}
+.rule::after {
+  position:absolute;
+  inset:0;
+  content:'';
+  background:linear-gradient(90deg,transparent,var(--accent) 48%,transparent);
+  animation:pass 1.35s ease-in-out infinite;
+}
+.opening[data-phase="opening"] .seal { animation:retreat .32s ease-in both; }
+.opening[data-phase="opening"] .veil {
+  animation:part .8s .11s cubic-bezier(.58,.04,.22,1) both;
+}
+/* Reveal the hall first, then the name as a whole, without changing any of
+   the measurements used to arrange the columns and the foliage. */
+@media(prefers-reduced-motion:no-preference) {
+  .opening[data-phase="opening"] ~ :global(main #chapter-prelude) {
+    animation:imprintCopy .37s .48s both;
+  }
+}
+@keyframes imprintCopy { from { opacity:0; } to { opacity:1; } }
+@keyframes arrive { from { opacity:0; transform:translateY(.55rem) scale(.94); } }
+@keyframes trace { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+@keyframes imprint { from { opacity:0; transform:translateY(6px); } }
+@keyframes unfold { from { transform:scale(.01) rotate(-12deg); opacity:0; } }
+@keyframes line { from { transform:scaleX(0); } }
+@keyframes pass { from { transform:translateX(-100%); } to { transform:translateX(100%); } }
+@keyframes retreat { to { opacity:0; transform:translateY(-.8rem) scale(1.09); } }
+@keyframes part {
+  from { clip-path:var(--closed); }
+  to { clip-path:var(--open); }
+}
+@keyframes uncover { to { visibility:hidden; opacity:0; } }
 
 @media(prefers-reduced-motion:reduce) {
-  .vine,.leaf { animation:none; }
-  .opening { animation-duration:.001s !important; transition:none; }
+  .opening { animation-duration:1ms; }
+  .opening *, .rule::after { animation:none !important; }
+  .opening[data-phase="opening"] { visibility:hidden; }
 }

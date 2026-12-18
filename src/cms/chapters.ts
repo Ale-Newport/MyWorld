@@ -8,7 +8,7 @@ export type ChapterComponentId = (typeof CHAPTER_IDS)[number]
  * rendering a hole (src/cms/derive.ts).
  */
 export const CHAPTER_REQUIRES: Partial<Record<ChapterComponentId, { project?: string; experience?: string }>> = {
-  focus: { project: 'focus', experience: 'focus' },
+  focus: { experience: 'focus' },
   gym: { project: 'gym-app' },
   chess: { project: 'chess-assistant' },
   stock: { project: 'stock-market-simulator' },

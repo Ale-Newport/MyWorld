@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Chapter } from '@/components/journey/Chapter'
 import { Reveal } from '@/components/typography/Reveal'
 import { TagRow } from '@/components/journey/parts'
@@ -9,6 +9,7 @@ import { useSite } from '@/cms/context'
 import { TECH_GROUPS as techGroups } from '@/cms/derive'
 import { E, useCms, useCmsText } from '@/cms/editable'
 import { useJourney } from '@/state/journey'
+import { toolboxFit } from './toolboxFit'
 import shared from './chapters.module.css'
 import styles from './Toolbox.module.css'
 
@@ -41,9 +42,37 @@ export function Toolbox() {
   const [pinned, setPinned] = useState<string | null>(null)
   const active = pinned ?? hovered
   const boardRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const board = boardRef.current
+    if (!board) return
+    const groups = Array.from(board.querySelectorAll('ul'), list => list.childElementCount)
+    const captions = window.matchMedia('(min-width: 1800px) and (min-height: 940px)')
+    function resize() {
+      if (!board) return
+      const fit = toolboxFit(board.clientWidth, board.clientHeight, groups, captions.matches ? 32 : 0)
+      board.dataset.packed = String(fit.packed)
+      board.dataset.compact = String(fit.compact)
+      board.style.setProperty('--tech-columns', String(fit.columns))
+      board.style.setProperty('--tech-tile', fit.tile + 'px')
+      board.style.setProperty('--tech-rail', fit.rail + 'px')
+      board.style.setProperty('--tech-gap', fit.gap + 'px')
+    }
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(board)
+    captions.addEventListener('change', resize)
+    return () => {
+      observer.disconnect()
+      captions.removeEventListener('change', resize)
+    }
+  }, [techNodes])
+
   const setActiveProject = useJourney((s) => s.setActiveProject)
   // Stable, so a tile that is not the one left or reached does not render again.
-  const toggle = useCallback((id: string) => setPinned((v) => (v === id ? null : id)), [])
+  const toggle = useCallback((id: string) => {
+    setHovered(null)
+    setPinned(v => v === id ? null : id)
+  }, [])
   const leave = useCallback(() => setHovered(null), [])
 
   useEffect(() => {
@@ -59,7 +88,7 @@ export function Toolbox() {
         <E cms="toolbox.head" as="div" kind="container" label="Heading block" className={styles.head}>
           <E cms="toolbox.tag" kind="container" label="Chapter tag"><TagRow items={[chapterById['toolbox'].number, tag]} /></E>
           <Reveal as="h2" mode="mask" className={styles.title} id="toolbox-title" attrs={titleCms}>
-            {title}
+            {title.replace(/\n/g, ' ')}
           </Reveal>
           <E cms="toolbox.note" as="p" label="Instruction" className={shared.note}>
             Hover or tap a technology to light up every project that actually used it.
@@ -97,7 +126,7 @@ export function Toolbox() {
             leaf (see readingField.ts). What fills it is data-room-ignore:
             a readout that comes and goes with the pointer is not copy the
             room has to measure again each time it does. */}
-        <div className={styles.evidence} data-on={Boolean(activeNode)} aria-live="polite" data-room-reserve="7">
+        <div className={styles.evidence} data-on={Boolean(activeNode)} aria-live="polite" data-room-reserve="7" data-lenis-prevent="">
           {activeNode && (
             <>
               <p className={styles.evidenceHead} data-room-ignore="">

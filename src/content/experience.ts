@@ -100,7 +100,7 @@ export const experience: Experience[] = [
   {
     id: 'focus',
     role: 'Co-Founder & Developer',
-    organisation: 'Focus',
+    organisation: 'Wyllex',
     dates: 'May 2024 – Jun 2026',
     start: '2024-05',
     end: '2026-06',

@@ -2,7 +2,6 @@
   "version": 1,
   "placements": {
     "universe": [
-      "focus",
       "gym-app",
       "chess-assistant",
       "cinquillo-fair",

@@ -12,8 +12,8 @@ import { projects } from './projects'
 
 const raw: Omit<TechNode, 'weight'>[] = [
   /* ---- languages ---------------------------------------- */
-  { id: 'python', name: 'Python', group: 'language', evidence: ['chess-assistant', 'cinquillo-fair', 'tappedin', 'orca', 'my-library', 'vpn', 'minecraft-seeds', 'focus'] },
-  { id: 'typescript', name: 'TypeScript', group: 'language', evidence: ['keyframes', 'focus', 'events-app'] },
+  { id: 'python', name: 'Python', group: 'language', evidence: ['chess-assistant', 'cinquillo-fair', 'tappedin', 'orca', 'my-library', 'vpn', 'minecraft-seeds'] },
+  { id: 'typescript', name: 'TypeScript', group: 'language', evidence: ['keyframes', 'events-app'] },
   { id: 'javascript', name: 'JavaScript', group: 'language', evidence: ['three-body', 'labyrinth', 'primes', 'cinquillo-web', 'dots-and-boxes', 'video-player', 'vpn-client', 'personal-web', 'ml-test'] },
   { id: 'java', name: 'Java', group: 'language', evidence: ['stock-market-simulator'] },
   { id: 'c', name: 'C / C++', group: 'language', evidence: ['minecraft-seeds', 'chess-assistant'] },
@@ -28,7 +28,7 @@ const raw: Omit<TechNode, 'weight'>[] = [
   { id: 'csharp', name: 'C#', group: 'language', evidence: [], note: 'Working familiarity.' },
 
   /* ---- frameworks --------------------------------------- */
-  { id: 'react', name: 'React', group: 'framework', evidence: ['keyframes', 'robot-arm-portfolio', 'focus'] },
+  { id: 'react', name: 'React', group: 'framework', evidence: ['keyframes', 'robot-arm-portfolio'] },
   { id: 'vue', name: 'Vue.js', group: 'framework', evidence: ['pokeappvue', 'ft2000-vue', 'vue-web'] },
   { id: 'django', name: 'Django', group: 'framework', evidence: ['tappedin', 'orca', 'my-library'] },
   /* Node and Express were one tile wearing the Node mark, which
@@ -50,9 +50,9 @@ const raw: Omit<TechNode, 'weight'>[] = [
 
   /* ---- AI / ML ------------------------------------------ */
   { id: 'tensorflow', name: 'TensorFlow / Keras', group: 'ai', evidence: ['chess-assistant'] },
-  { id: 'deeplearning', name: 'Deep Learning', group: 'ai', evidence: ['chess-assistant', 'focus'] },
+  { id: 'deeplearning', name: 'Deep Learning', group: 'ai', evidence: ['chess-assistant'] },
   { id: 'cv', name: 'Computer Vision', group: 'ai', evidence: ['chess-assistant'] },
-  { id: 'nlp', name: 'NLP / RAG', group: 'ai', evidence: ['tappedin', 'focus'] },
+  { id: 'nlp', name: 'NLP / RAG', group: 'ai', evidence: ['tappedin'] },
   { id: 'rl', name: 'Reinforcement Learning', group: 'ai', evidence: ['cinquillo-fair'] },
   { id: 'mcts', name: 'Search & MCTS', group: 'ai', evidence: ['cinquillo-fair', 'labyrinth', 'catan-ai'] },
   { id: 'evaluation', name: 'Model Evaluation', group: 'ai', evidence: ['chess-assistant', 'cinquillo-fair'] },

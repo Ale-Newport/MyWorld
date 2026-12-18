@@ -89,8 +89,8 @@ export const projectChapters: Chapter[] = [
   {
     id: 'focus', index: 2, number: '03',
     journey: 'projects', group: 'Products',
-    title: 'Focus', label: 'BUILDING A PRODUCT',
-    subtitle: 'AI-generated learning video engine',
+    title: 'Wyllex', label: 'STUDYING LAW',
+    subtitle: 'Law lessons and revision tools',
     vh: 6.4, quickVh: 2.6,
   },
   {

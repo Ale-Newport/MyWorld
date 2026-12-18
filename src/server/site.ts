@@ -46,6 +46,17 @@ const parsed = new Map<string, SiteDocument>()
 function parse(revisionId: string, content: string | null | undefined): SiteDocument {
   if (!content) throw new Error(`Site revision ${revisionId} has no content`)
   const doc = migrateSiteDocument<SiteDocument>(JSON.parse(content))
+  // Keep old editor revisions from publishing the duplicate project again.
+  // The experience and chapter retain their stable ids for existing links.
+  if (doc.projects.some(p => p.id === 'focus' && p.slug === 'focus')) {
+    doc.projects = doc.projects.filter(p => p.id !== 'focus')
+    for (const node of doc.techNodes) node.evidence = node.evidence.filter(id => id !== 'focus')
+    const role = doc.experience.find(e => e.id === 'focus' && e.organisation === 'Focus')
+    if (role) role.organisation = 'Wyllex'
+    const section = doc.journeys.projects.sections.find(s => s.id === 'focus' && s.title === 'Focus')
+    if (section) section.title = 'Wyllex'
+    if (doc.elements['focus.title']?.text === 'Focus') doc.elements['focus.title'].text = 'Wyllex'
+  }
   // An existing editor may still have the original placeholder. Upgrade just
   // that stock record in memory, keeping draft visibility, order and edits.
   const old = doc.projects.find(p => p.id === 'gym-app' && p.title === 'Gym App'

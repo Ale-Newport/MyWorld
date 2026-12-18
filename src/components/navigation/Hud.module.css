@@ -187,6 +187,11 @@
   will-change: transform;
 }
 
+@media (min-width: 621px) and (max-width: 1024px) {
+  .bottom { grid-template-columns: minmax(12rem, 1fr) minmax(0, 3.2fr) auto; }
+  .chapterName, .chapterGhost { font-size: 10px; }
+}
+
 /* Small screens: the chapter tag gets its own line so the
    scrub has room to be a real control rather than a sliver. */
 @media (max-width: 620px) {
@@ -194,7 +199,7 @@
     grid-template-columns: 1fr auto;
     grid-template-areas: 'tag pct' 'time time';
     row-gap: 0.5rem;
-    padding-bottom: clamp(0.85rem, 2vw, 1.2rem);
+    padding-bottom: calc(clamp(0.85rem, 2vw, 1.2rem) + env(safe-area-inset-bottom, 0px));
   }
   .chapterTag { grid-area: tag; }
   .pct { grid-area: pct; }

@@ -38,7 +38,12 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // The retired second world: old links land on the one world. A design's own addresses are not pages of the site.
-    const redirects = [{ source: '/world2', destination: '/world', permanent: true }, ...designRedirects()]
+    const redirects = [
+      { source: '/world2', destination: '/world', permanent: true },
+      { source: '/projects/focus', destination: '/projects/wyllex-web', permanent: true },
+      { source: '/atlas/projects/focus', destination: '/projects/wyllex-web', permanent: true },
+      ...designRedirects(),
+    ]
     /* On your own machine the app is the editor, not the website: the public pages answer only to the
        editor's own previews (which switch Draft Mode on first) and send everything else to the editor.
        The website is the deployed one. `npm run dev:site` (CMS_SHOW_SITE=1) shows it, for working on its code. */
