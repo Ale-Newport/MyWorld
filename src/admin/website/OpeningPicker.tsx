@@ -6,6 +6,7 @@ import { useSiteStore } from '../store/site'
 import { Panel } from '../ui/kit'
 
 const variants: Record<OpeningStyle, string> = {
+  composition: 'Composición · typesetting guides',
   bloom: 'Bloom · rotating petals',
   impact: 'Impact · initials and shutters',
   ribbons: 'Ribbons · kinetic type',
@@ -19,7 +20,7 @@ function Preview({ variant, name, initials }: { variant: OpeningStyle; name: str
   }, [])
   return <div style={{ position: 'relative', aspectRatio: '16 / 9', overflow: 'hidden', background: '#f6f0e6', color: '#1a1712' }}>
     <div style={{ display: 'grid', placeItems: 'center', height: '100%', textTransform: 'uppercase' }}>{name}</div>
-    <OpeningArt variant={variant} opening={opening} name={name} initials={initials} />
+    <OpeningArt variant={variant} opening={opening} name={name} initials={initials} preview />
   </div>
 }
 

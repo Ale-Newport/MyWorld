@@ -144,7 +144,7 @@ export const section = z.object({
   /** The Tech Toolbox section only. Absent: counts and names both shown. */
   toolbox: toolboxDisplay.optional(),
   /** Home prelude. The opening and subtitle size are independent choices. */
-  opening: z.enum(['bloom', 'impact', 'ribbons']).optional(),
+  opening: z.enum(['composition', 'bloom', 'impact', 'ribbons']).optional(),
   rolesSize: z.number().min(0.6).max(2).optional(),
 })
 export type Section = z.infer<typeof section>

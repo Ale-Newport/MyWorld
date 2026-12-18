@@ -47,14 +47,14 @@ test('animations must belong to their section; toolbox settings only to the tool
 test('opening styles round-trip on the home prelude and stay out of other chapters', () => {
   const section = { id: 'prelude', kind: 'chapter', title: 'Intro', label: 'Intro', group: 'Home', vh: 3, quickVh: 1 }
   assert.equal(S.section.parse(section).opening, undefined)
-  for (const opening of ['bloom', 'impact', 'ribbons']) {
+  for (const opening of ['composition', 'bloom', 'impact', 'ribbons']) {
     assert.equal(S.section.parse({ ...section, opening }).opening, opening)
   }
   assert.equal(S.section.safeParse({ ...section, opening: 'unknown' }).success, false)
   const doc = { projects: [], techNodes: [], collections: {}, additions: {},
-    journeys: { home: { sections: [{ ...section, opening: 'impact' }] }, projects: { sections: [{ ...section, id: 'gym' }] } } }
+    journeys: { home: { sections: [{ ...section, opening: 'composition' }] }, projects: { sections: [{ ...section, id: 'gym' }] } } }
   assert.deepEqual(validateSiteReferences(doc), [])
-  doc.journeys.projects.sections[0].opening = 'impact'
+  doc.journeys.projects.sections[0].opening = 'composition'
   assert.ok(validateSiteReferences(doc).some(p => p.path.endsWith('.opening')))
 })
 

@@ -23,6 +23,8 @@
   flex-direction: column;
   font-size: min(var(--fs-mega), calc(var(--name-room) / var(--name-em, 6)), calc(50svh / var(--name-lines, 2)));
   font-weight: 500;
+  /* Match the advances of the individually animated letters in Composición. */
+  font-kerning: none;
   letter-spacing: -0.045em;
   line-height: 0.82;
   text-transform: uppercase;

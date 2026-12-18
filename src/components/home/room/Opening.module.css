@@ -37,6 +37,100 @@
 }
 .art[data-exit="true"] .caption { animation: typeOut .24s ease-in both; }
 
+/* Composición. The registration marks and cap lines draw first. Each line
+   of type enters from the opposite side of its baseline. */
+.art[data-graphic="composition"] {
+  --compose: cubic-bezier(.17,.84,.34,1);
+  background: #f2eee6;
+  color: var(--text-primary, #1a1712);
+}
+:global(:root[data-theme="dark"]) .art[data-graphic="composition"] { background: var(--bg-primary); }
+.art[data-graphic="composition"][data-exit="true"] { animation: uncover .6s ease-in-out both; }
+/* Mobile WebKit can reserve a scrollbar in a fixed inset, even though
+   the chapter below it spans the whole layout viewport. */
+@media (pointer: coarse) {
+  .opening .art[data-graphic="composition"] { width: 100vw; }
+}
+.composition { height: 100svh; }
+.composition > .block { pointer-events: none; }
+.art[data-preview] .composition { height: 100%; padding: 0; }
+.art[data-preview] .block { margin: 0; gap: 0; }
+.art[data-preview] .type { font-size: min(calc(85cqw / var(--name-em)), calc(70cqh / var(--name-lines))); }
+.art[data-preview] .subtitle { display: none; }
+.row {
+  --direction: 1;
+  position: relative;
+  width: max-content;
+  margin-inline: auto;
+}
+.type > :nth-child(even) .row { --direction: -1; }
+.mask { clip-path: inset(1% -.4em); }
+.letter {
+  display: inline-block;
+  white-space: pre;
+  animation: typeset .62s var(--compose) both;
+}
+@keyframes typeset {
+  from { transform: translate(calc(-.27em * var(--direction)), calc(.92em * var(--direction))); }
+}
+.guides {
+  position: absolute;
+  inset: 0;
+  animation: fadeDial .54s .8s ease-in-out both;
+}
+.guides::before, .guides::after {
+  position: absolute;
+  content: '';
+  left: calc(50% - 51cqw);
+  top: 7%;
+  width: 102cqw;
+  height: 1px;
+  background: currentColor;
+  opacity: .28;
+  transform-origin: left;
+  animation: rule .72s calc(var(--i) * 50ms) var(--compose) both;
+}
+.guides::after {
+  top: 93%;
+  transform-origin: right;
+  animation-delay: calc(var(--i) * 50ms + 25ms);
+}
+.guides i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+}
+.guides i + i { left: 100%; }
+.guides i::after {
+  content: '';
+  position: absolute;
+  top: 7%;
+  width: clamp(7px, .08em, 15px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: linear-gradient(currentColor 0 0) center / 100% 1px no-repeat,
+              linear-gradient(currentColor 0 0) center / 1px 100% no-repeat;
+  animation: mark .48s ease-in-out both;
+}
+.guides i + i::after { top: 93%; }
+.guides i::before {
+  content: '';
+  position: absolute;
+  /* All vertical rules grow from a single axis just below the title. */
+  top: calc((var(--name-lines) / 2 - var(--i)) * 100% + 7.5cqh);
+  translate: 0 -50%;
+  height: min(75cqh, 110cqw);
+  width: 1px;
+  background: currentColor;
+  opacity: .2;
+  animation: upright .72s calc(var(--i) * .16s) var(--compose) both;
+}
+.guides i + i::before { animation-delay: calc(var(--i) * .16s + 80ms); }
+@keyframes mark { from { transform: scale(0); } }
+@keyframes rule { from { transform: scaleX(0); } }
+@keyframes upright { from { transform: scaleY(0); } }
+
 /* Bloom. A rotating pinwheel of folded leaves, on the wall's own paper. */
 .bloom, .impact, .ribbons {
   position: absolute;

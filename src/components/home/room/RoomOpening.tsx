@@ -7,7 +7,8 @@ import s from './Opening.module.css'
 
 export function RoomOpening() {
   const { profile, journeys } = useSite()
-  const variant = journeys.home.sections.find(s => s.id === 'prelude')?.opening ?? DEFAULT_OPENING
+  const prelude = journeys.home.sections.find(s => s.id === 'prelude')
+  const variant = prelude?.opening ?? DEFAULT_OPENING
   const [phase, setPhase] = useState<'drawing' | 'opening' | 'done'>('drawing')
   const host = useRef<HTMLDivElement>(null)
 
@@ -46,7 +47,7 @@ export function RoomOpening() {
   if (phase === 'done') return null
   return <div ref={host} className={s.opening} data-room-opening="" data-phase={phase} role="status" aria-label="Opening portfolio">
     <OpeningArt variant={variant} opening={phase === 'opening'} name={profile.name} initials={profile.initials}
-      onFinish={() => setPhase('done')} />
+      rolesSize={prelude?.rolesSize} onFinish={() => setPhase('done')} />
     <noscript><style>{'[data-room-opening]{display:none}'}</style></noscript>
   </div>
 }
