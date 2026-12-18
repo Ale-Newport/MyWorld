@@ -1,5 +1,56 @@
 {
   "version": 1,
+  "placements": {
+    "universe": [
+      "focus",
+      "gym-app",
+      "chess-assistant",
+      "cinquillo-fair",
+      "stock-market-simulator",
+      "keyframes",
+      "tappedin",
+      "orca",
+      "three-body",
+      "labyrinth",
+      "vpn",
+      "minecraft-seeds",
+      "ml-test",
+      "robot-arm-portfolio",
+      "vpn-client",
+      "cinquillo-web",
+      "dots-and-boxes",
+      "catan-ai",
+      "client-fuerteventura-2000",
+      "client-pansofia",
+      "client-bioever",
+      "client-newport-media-films",
+      "client-escuela-de-hosteleria-canaria",
+      "client-nformar",
+      "client-aula-impulsa",
+      "client-talento-profesional",
+      "client-eduprisma",
+      "client-level-up-canarias",
+      "client-avanza-fp",
+      "client-innova-urbis",
+      "gh-afterfall",
+      "gh-dressit",
+      "gh-myworld",
+      "gh-airlink",
+      "gh-wyllex-web",
+      "gh-melodyai",
+      "gh-job-search",
+      "gh-swapit",
+      "gh-seoboost",
+      "gh-flymind",
+      "gh-games",
+      "gh-conway-gameoflife",
+      "gh-fluidx",
+      "gh-silicon",
+      "gh-friday",
+      "gh-law-animations",
+      "gh-helloworld"
+    ]
+  },
   "account": {
     "login": "Ale-Newport",
     "url": "https://github.com/Ale-Newport"
@@ -414,7 +465,7 @@
       "projectId": "gym-app",
       "slug": "gym-app",
       "linked": true,
-      "title": "Gym App",
+      "title": "FORGE",
       "summary": "Forge: an open-source iPhone & iPad gym coach that writes your training plan, explains every progression and tracks nutrition — offline, no account. SwiftUI + SwiftData.",
       "featured": false,
       "order": 3,
@@ -2807,5 +2858,5 @@
       "readme": null
     }
   ],
-  "syncedAt": "2026-12-17T18:17:40.894Z"
+  "syncedAt": "2026-12-18T15:09:13.113Z"
 }
