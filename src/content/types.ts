@@ -145,6 +145,8 @@ export interface Project {
 }
 
 export interface Chapter {
+  /** A project chosen in the GitHub panel, including projects with bespoke chapters. */
+  projectId?: string
   id: ChapterId
   /** Position WITHIN its own journey, 0-based. Never global. */
   index: number

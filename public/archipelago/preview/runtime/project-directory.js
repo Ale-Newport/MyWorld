@@ -39,7 +39,7 @@ export async function loadDirectory({local=[],fetchImpl=globalThis.fetch,url=DIR
   const body=await res.json(),list=Array.isArray(body?.projects)?body.projects:null;if(!list)return fallback();
   const entries=[],seen=new Set();
   for(const p of list.slice(0,500)){const e=entryOf(p,island);if(e&&!seen.has(e.slug)){seen.add(e.slug);entries.push(e);}}
-  return entries.length?{from:'site',entries}:fallback();
+  return entries.length||body.curated===true?{from:'site',entries}:fallback();
  }catch{return fallback();}
  finally{clearTimeout(timer);}
 }

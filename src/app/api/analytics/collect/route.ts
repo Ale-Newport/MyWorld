@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server'
+import { parseConsent, CONSENT } from '@/components/analytics/consent'
 import { recordBatch } from '@/server/analytics'
 import { readSession, SESSION_COOKIE } from '@/server/auth/session'
 import { publishedSite } from '@/server/site'
@@ -10,6 +11,7 @@ export const runtime = 'nodejs'
    is stored and what is dropped. */
 export async function POST(req: NextRequest) {
   const done = new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } })
+  if (!parseConsent(req.cookies.get(CONSENT)?.value)?.analytics) return done
   if (!(await publishedSite()).doc.settings.options.analytics) return done
   const raw = await req.text().catch(() => '')
   if (!raw || raw.length > 32_000) return done

@@ -1,3 +1,4 @@
+import { progressStorage } from '../progress-storage'
 import * as THREE from 'three'
 import type { Bin } from '@/world/core/Disposal'
 import type { Physical } from '@/world/physics/Physics'
@@ -590,13 +591,13 @@ export class Places {
 
   private load(): void {
     try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE) ?? 'null')
+      const raw = JSON.parse(progressStorage.getItem(STORAGE) ?? 'null')
       if (raw && typeof raw === 'object') this.counts = { offerings: Number(raw.offerings) || 0, cookies: Number(raw.cookies) || 0 }
     } catch { /* Private mode starts at zero. */ }
   }
 
   private save(): void {
-    try { localStorage.setItem(STORAGE, JSON.stringify(this.counts)) } catch { /* Private mode. */ }
+    try { progressStorage.setItem(STORAGE, JSON.stringify(this.counts)) } catch { /* Private mode. */ }
   }
 
   /* -------------------------------------------------------- landing -- */

@@ -169,7 +169,9 @@ const withPillar = (at = [70, 0, 12]) => {
   return { node: (name) => (name === 'refPillar' ? pillar : null) };
 };
 
-test('the plaza controller hears about every unlock the manager records, and nothing else about the awards changes', () => {
+test('the plaza controller hears about every unlock the manager records, and nothing else about the awards changes', (t) => {
+  globalThis.document = { cookie: 'an_consent=v1.1.0' };
+  t.after(() => { delete globalThis.document; });
   store.clear();
   const manager = new Achievements(fakeGame(), emptyReferences, fakeBin());
   const game = fakeGame();
@@ -200,7 +202,9 @@ test('the plaza controller hears about every unlock the manager records, and not
   assert.deepEqual([...plaza.glyphs.instanceColor.array], before);
 });
 
-test('a listener that throws does not stop the unlock, the save or the other listeners', () => {
+test('a listener that throws does not stop the unlock, the save or the other listeners', (t) => {
+  globalThis.document = { cookie: 'an_consent=v1.1.0' };
+  t.after(() => { delete globalThis.document; });
   store.clear();
   const manager = new Achievements(fakeGame(), emptyReferences, fakeBin());
   const seen = [];

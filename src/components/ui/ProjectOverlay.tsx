@@ -108,7 +108,7 @@ export function ProjectOverlay() {
           </button>
 
           <div className={styles.visual}>
-            {project.assets.screenshots.length > 0 ? (
+            {project.source === 'client' && project.assets.screenshots.length > 0 ? (
               <ClientShot src={project.assets.screenshots[0]} title={project.title} />
             ) : (
               <ProjectVisual project={project} reducedMotion={reducedMotion} />

@@ -27,6 +27,6 @@ export default async function ProjectRoute({ params }: { params: Promise<{ slug:
   const site = deriveSite(doc, { preview })
   if (!preview && !site.projectBySlug[slug]) notFound()
   const p = site.projectBySlug[slug]
-  const repo = p && site.repoByProject[p.id] && !site.repoByProject[p.id].linked ? repoPage(p.id) : null
+  const repo = p && site.repoByProject[p.id] && (!site.repoByProject[p.id].linked || p.id === 'gym-app') ? repoPage(p.id) : null
   return <ProjectPage slug={slug} github={repo ? <GitHubDetails repo={repo} /> : undefined} />
 }

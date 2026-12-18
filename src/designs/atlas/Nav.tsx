@@ -36,7 +36,7 @@ export function Nav({ links }: { links: NavLink[] }) {
 function ThemeSwitch() {
   const dark = useTheme() === 'dark'
   return (
-    <button type="button" className={s.theme} onClick={() => setTheme(dark ? 'light' : 'dark')} aria-pressed={dark}>
+    <button type="button" className={s.theme} onClick={e => setTheme(dark ? 'light' : 'dark', e.currentTarget)} aria-pressed={dark}>
       <span className={s.themeGlyph} aria-hidden="true" />
       Dark
     </button>

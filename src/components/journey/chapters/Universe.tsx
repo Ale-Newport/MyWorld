@@ -29,7 +29,7 @@ import styles from './Universe.module.css'
    ============================================================ */
 
 export function Universe() {
-  const { projects, chapterById, journeys } = useSite()
+  const { universeProjects: projects, chapterById, journeys, showcase } = useSite()
   const titleCms = useCms('universe.title', { kind: 'heading', label: 'Title' })
   const title = useCmsText('universe.title', 'Everything\nI have built')
   const tag = useCmsText('universe.tag', 'PROJECT UNIVERSE')
@@ -55,12 +55,12 @@ export function Universe() {
             {title}
           </Reveal>
           <p className={styles.count} data-count-line="">
-            {visibleList.length} of {projects.length} projects
+            {visibleList.length} of {projects.length} {projects.length === 1 ? 'project' : 'projects'}
           </p>
         </E>
 
         <E cms="universe.filters" as="div" kind="container" label="Filters" className={styles.filters} role="group" aria-label="Filter projects" data-room-reserve="0">
-          {universeFilters.map((f) => (
+          {universeFilters.filter(f => f.id === 'all' || projects.some(f.match)).map((f) => (
             <button
               key={f.id}
               type="button"
@@ -77,7 +77,7 @@ export function Universe() {
           ))}
         </E>
 
-        <SectionAnimation section="universe" className={styles.visual} extra={extra} />
+        <SectionAnimation section="universe" className={styles.visual} extra={extra} reserve />
 
         <E cms="universe.footer" as="div" kind="container" label="Footer" className={styles.footer}>
           {/* The project under the pointer or focus takes the hint's
@@ -90,7 +90,7 @@ export function Universe() {
               measure again. */}
           <div className={styles.readout} aria-live="polite" data-reading={hoveredProject ? 'true' : undefined}>
             <E cms="universe.hint" as="p" label="Hint" className={styles.hint} aria-hidden={hoveredProject ? 'true' : undefined}>
-              Point at a project to read it · select one to open it
+              Choose a project to open its case study
             </E>
             {hoveredProject && (
               <p className={styles.label} data-room-ignore="">
@@ -113,7 +113,7 @@ export function Universe() {
               data-cross-link=""
               data-cursor="link"
             >
-              {journeys.projects.chapters.length} projects, up close
+              {showcase.length} projects, up close
               <Arrow dir="right" />
             </E>
           </div>

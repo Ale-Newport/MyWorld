@@ -61,7 +61,7 @@ export const SECTION_ANIMATIONS: Record<AnimatedSection, SectionAnimationOption[
   ],
   universe: [
     option('universe', 'constellation', 'Project constellation', 'Every project is a star; related work is joined by fine lines, and the filters light up their part of the sky.', 'Number of connections'),
-    option('universe', 'orbits', 'Orbital system', 'Projects travel concentric orbits by importance — the headline work innermost — around one quiet centre.', 'Depth of the orbits'),
+    option('universe', 'orbits', 'Botanical index', 'A stem unfolds into a project index. Turn the pages or focus a title to see its illustration.', 'Distance each line unfolds'),
     option('universe', 'gallery', 'Dimensional gallery', 'Projects hang as frames in a small spatial gallery that turns to bring each one into focus.', 'Depth of the room'),
     option('universe', 'mosaic', 'Magnetic mosaic', 'A tidy mosaic of project tiles that leans gently towards the pointer or the focused tile.', 'Strength of the pull'),
     option('universe', 'layered-field', 'Layered field', 'Project panels drift in on separate depth planes and settle into one composed field as you scroll.', 'Parallax depth'),

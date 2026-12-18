@@ -1,3 +1,4 @@
+import { progressStorage } from '../progress-storage.js';
 import * as THREE from 'three';
 import { Screen } from './Screen.js';
 import { Billboards, MAP_HIDDEN_LAYER } from './Billboards.js';
@@ -394,7 +395,7 @@ export class Places {
     }
     load() {
         try {
-            const raw = JSON.parse(localStorage.getItem(STORAGE) ?? 'null');
+            const raw = JSON.parse(progressStorage.getItem(STORAGE) ?? 'null');
             if (raw && typeof raw === 'object')
                 this.counts = { offerings: Number(raw.offerings) || 0, cookies: Number(raw.cookies) || 0 };
         }
@@ -402,7 +403,7 @@ export class Places {
     }
     save() {
         try {
-            localStorage.setItem(STORAGE, JSON.stringify(this.counts));
+            progressStorage.setItem(STORAGE, JSON.stringify(this.counts));
         }
         catch { }
     }

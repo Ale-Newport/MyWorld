@@ -19,3 +19,9 @@ const letGo=()=>{if(pressed){delete pressed.dataset.press;pressed=null;}};
 document.addEventListener('pointerdown',e=>{letGo();const button=e.target.closest?.('button:not(.atlas-pin),#player-nav a');if(e.button>0||!button||button.closest('#touch-controls')||button.disabled||button.getAttribute('aria-disabled')==='true')return;pressed=button;button.dataset.press='';},{capture:true,passive:true});
 for(const type of ['pointerup','pointercancel','contextmenu','dragstart'])document.addEventListener(type,letGo,true);
 addEventListener('blur',letGo);
+
+addEventListener('message', event => {
+  if (event.origin === location.origin && event.source === parent && event.data?.type === 'archipelago:live') {
+    document.body.dataset.landing = 'true';
+  }
+});

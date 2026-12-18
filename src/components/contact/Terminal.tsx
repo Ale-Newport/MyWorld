@@ -1,5 +1,6 @@
 'use client'
 
+import { consent } from '@/components/analytics/consent'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { usePathname, useRouter } from 'next/navigation'
@@ -140,7 +141,7 @@ export function Terminal() {
   const banner = useCallback(() => {
     let last: Date | null = null
     let count = 1
-    try {
+    if (consent()?.preferences) try {
       const saved = JSON.parse(localStorage.getItem(LOGIN_KEY) ?? 'null') as { at?: string; count?: number } | null
       if (saved?.at) last = new Date(saved.at)
       if (saved?.count) count = saved.count + 1

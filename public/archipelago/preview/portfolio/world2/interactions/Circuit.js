@@ -1,3 +1,4 @@
+import { progressStorage } from '../progress-storage.js';
 import * as THREE from 'three';
 import { Screen } from './Screen.js';
 import { orientForMesh } from './bindCanvas.js';
@@ -281,7 +282,7 @@ export class Circuit {
     }
     load() {
         try {
-            const raw = JSON.parse(localStorage.getItem(STORAGE) ?? 'null');
+            const raw = JSON.parse(progressStorage.getItem(STORAGE) ?? 'null');
             if (Array.isArray(raw?.records)) {
                 this.records = raw.records
                     .filter((r) => !!r && typeof r.time === 'number')
@@ -292,7 +293,7 @@ export class Circuit {
     }
     save() {
         try {
-            localStorage.setItem(STORAGE, JSON.stringify({ records: this.records }));
+            progressStorage.setItem(STORAGE, JSON.stringify({ records: this.records }));
         }
         catch { /* Private mode. */ }
     }

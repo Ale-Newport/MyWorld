@@ -10,7 +10,7 @@ export function ThemeToggle({ className, labelClassName }: { className?: string;
     <button
       type="button"
       className={className}
-      onClick={() => setTheme(dark ? 'light' : 'dark')}
+      onClick={e => setTheme(dark ? 'light' : 'dark', e.currentTarget)}
       aria-pressed={dark}
       aria-label="Dark mode"
       data-cursor="link"

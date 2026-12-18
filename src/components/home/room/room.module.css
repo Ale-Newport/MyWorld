@@ -46,7 +46,7 @@
 
 .canvas {
   opacity: 0;
-  transition: opacity 700ms var(--ease-out-expo);
+  transition: opacity 190ms var(--ease-out-expo);
 }
 
 .host[data-ready='true'] .canvas { opacity: 1; }
@@ -56,7 +56,7 @@
   object-fit: cover;
   object-position: 50% 100%;
   opacity: 1;
-  transition: opacity 700ms var(--ease-out-expo);
+  transition: opacity 190ms var(--ease-out-expo);
 }
 
 .host[data-fallback='true'] .canvas { opacity: 0; }

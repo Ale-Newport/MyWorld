@@ -39,7 +39,7 @@ import styles from './Stock.module.css'
 const LADDER = ['1', '10', '100', '1K', '10K', '40K+']
 
 export function Stock() {
-  const { projectById, chapterById } = useSite()
+  const { projectById, chapterById, journeys } = useSite()
   const titleCms = useCms('stock.title', { kind: 'heading', label: 'Title' })
   const title = useCmsText('stock.title', 'Order book')
   const tag = useCmsText('stock.tag', 'CONCURRENCY')
@@ -118,13 +118,13 @@ export function Stock() {
             is deliberately the quietest thing on the stage: one rule, one
             note and one link, in the same mono the technical labels above
             it are set in. */}
-        <div className={styles.close}>
+        {journeys.projects.chapters.at(-1)?.id === 'stock' && <div className={styles.close}>
           <span className={styles.closeNote} aria-hidden="true">End of the projects</span>
           <Link href="/" className={styles.closeLink} data-cursor="link" data-cursor-text="HOME">
             <span className={styles.closeArrow} aria-hidden="true">←</span>
             Back to the portfolio
           </Link>
-        </div>
+        </div>}
       </div>
     </Chapter>
   )

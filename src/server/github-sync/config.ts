@@ -43,8 +43,15 @@ export const repoSettings = z.object({
 }).strict()
 export type RepoSettings = z.infer<typeof repoSettings>
 
+const sequence = z.array(z.string().max(120).regex(/^[a-z0-9][a-z0-9._:-]*$/i)).max(1000)
+  .refine(ids => new Set(ids).size === ids.length, 'Each project can appear only once')
+
 export const syncConfig = z.object({
   version: z.literal(1),
+  placements: z.object({
+    projects: sequence.optional(), universe: sequence.optional(),
+    world: sequence.optional(), clients: sequence.optional(),
+  }).strict().optional(),
   /** Sync on the schedule (the hourly cron asks; a sync runs when it is due). */
   auto: z.boolean(),
   /** How often a scheduled sync is due, in hours. */
@@ -95,6 +102,7 @@ export function readConfig(input: unknown): SyncConfig {
   for (const [id, s] of Object.entries(o.repos ?? {})) { const r = repoSettings.safeParse(s); if (r.success && /^\d+$/.test(id)) repos[id] = r.data }
   return {
     ...d,
+    placements: syncConfig.shape.placements.safeParse(o.placements).data,
     auto: typeof o.auto === 'boolean' ? o.auto : d.auto,
     frequencyHours: Number.isInteger(o.frequencyHours) && o.frequencyHours! >= 1 && o.frequencyHours! <= 168 ? o.frequencyHours! : d.frequencyHours,
     rules: { ...d.rules, ...(syncConfig.shape.rules.partial().safeParse(o.rules).data ?? {}) },

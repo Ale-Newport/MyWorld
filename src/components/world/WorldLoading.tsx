@@ -121,6 +121,7 @@ export function WorldLoading({ snapshot, leaving, started, direct = false }: { s
   return (
     <div ref={root} className={styles.loader} data-world-allow="" data-world-loader="" data-started={started ? (direct ? 'direct' : 'true') : undefined} data-leaving={leaving || undefined}>
       <div className={styles.content}>
+        <div className={styles.signature} aria-hidden="true"><b>AN</b> Alejandro Newport <span> / </span> Archipiélago</div>
         <p className={styles.caption} aria-hidden="true">
           <span className={styles.title}>The island is waking up</span>
           <span className={styles.count}>

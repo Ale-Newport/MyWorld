@@ -34,12 +34,15 @@ export function SiteContentProvider({ doc, editing = false, children }: { doc: S
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== window.parent) return
       const data = event.data as { type?: string; doc?: SiteDocument }
-      if (data?.type === 'cms:document' && data.doc) setLive(data.doc)
+      if (data?.type === 'cms:document' && data.doc) {
+        // The draft has no synced catalogue. Preserve the preview's published selection.
+        setLive({ ...data.doc, catalog: (doc as SiteDocument & { catalog?: unknown }).catalog } as SiteDocument)
+      }
     }
     window.addEventListener('message', onMessage)
     window.parent.postMessage({ type: 'cms:preview-ready', path: window.location.pathname }, window.location.origin)
     return () => window.removeEventListener('message', onMessage)
-  }, [editing])
+  }, [editing, doc])
 
   /* The editor can point at a section: the frame brings it into view.
      Read-only — the preview never takes edits of its own. */

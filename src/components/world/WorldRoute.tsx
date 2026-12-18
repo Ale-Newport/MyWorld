@@ -97,6 +97,7 @@ const paintBar = (color: string) => {
 export function WorldRoute() {
   const router = useRouter()
   const host = useRef<HTMLDivElement>(null)
+  const [returning, setReturning] = useState(false)
   /* The colours along the top and the foot of the world's last picture (runtime/edges.js), and the bands that carry them. */
   const edges = useRef(OPENING)
   const edgeTop = useRef<HTMLSpanElement>(null)
@@ -124,6 +125,7 @@ export function WorldRoute() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     worldTransition.arrive(reduced)
     let cancelled = false
+    let exitTimer = 0
     let helloTimer = 0
     let quietTimer = 0
     let hello = false
@@ -187,7 +189,11 @@ export function WorldRoute() {
       if (data?.type === 'archipelago:progress') { heard(); store.report(data) }
       if (data?.type === 'archipelago:navigate' && typeof (data as { href?: unknown }).href === 'string') {
         const href = (data as { href: string }).href
-        if (href.startsWith('/') && !href.startsWith('//')) router.push(href)
+        if (href === '/' && !reduced) {
+          if (exitTimer) return
+          setReturning(true)
+          exitTimer = window.setTimeout(() => { if (!cancelled) router.push('/') }, 440)
+        } else if (/^\/(?![\\/])/.test(href)) router.push(href)
       }
       if (data?.type === 'archipelago:error') { stopListening(); fail(String(data.message ?? 'The world could not start.')) }
       // What visitors do in the world, as named events only (see server/analytics.ts).
@@ -238,6 +244,7 @@ export function WorldRoute() {
     }, 0)
     return () => {
       cancelled = true
+      window.clearTimeout(exitTimer)
       window.clearTimeout(create)
       window.clearTimeout(helloTimer)
       stopListening()
@@ -285,7 +292,8 @@ export function WorldRoute() {
   const started = !arrival || phase === 'LOADING_WORLD' || phase === 'WORLD_READY' || phase === 'REVEALING'
   return (
     <>
-      <div className={styles.route} data-world-shell="" data-ready={load.ready || undefined}>
+      {returning && <div className={styles.returning} aria-hidden="true" />}
+      <div className={styles.route} data-phase={phase} data-world-shell=""  data-ready={load.ready || undefined}>
         <div ref={host} className={styles.stage} aria-busy={!load.ready} />
         {/* Padded by the device's safe area, for the frame to read (portfolio-theme.js): never drawn. */}
         <span className={styles.safe} data-world-safe="" aria-hidden="true" />

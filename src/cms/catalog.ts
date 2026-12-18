@@ -81,6 +81,7 @@ export interface CatalogRepo {
 
 /** The published file. `readme` is kept out of the light copy every page carries. */
 export interface PublishedCatalog {
+  placements?: import('./placements.ts').Placements
   version: 1
   account: { login: string; url: string }
   /** Last successful synchronisation (ISO), null before the first. */
@@ -90,6 +91,7 @@ export interface PublishedCatalog {
 
 /** The copy of the catalogue the site document carries to every page (no READMEs). */
 export interface LightCatalog {
+  placements?: import('./placements.ts').Placements
   account: { login: string; url: string }
   syncedAt: string | null
   repos: CatalogRepo[]

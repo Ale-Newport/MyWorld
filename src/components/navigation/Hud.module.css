@@ -127,7 +127,7 @@
   position: absolute;
   bottom: 0; left: 0; right: 0;
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, 3.2fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3.2fr) auto;
   align-items: center;
   gap: clamp(0.75rem, 2.5vw, 2.5rem);
   padding: 0 var(--gutter) clamp(1rem, 2.2vw, 1.6rem);
@@ -154,7 +154,10 @@
   text-transform: uppercase;
   color: var(--text-secondary);
   white-space: nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
+.chapterStack { max-width:100%; overflow:hidden; }
 .chapterGhost { visibility: hidden; }
 
 /* The scrub: a bare line and a fill. It used to carry year

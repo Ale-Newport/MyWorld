@@ -1,3 +1,4 @@
+import { progressStorage } from '../progress-storage.js';
 import * as THREE from 'three';
 import { WORLD2_ACHIEVEMENTS, WORLD2_ACHIEVEMENT_BY_ID } from '../content/achievements.js';
 import { AchievementsPlaza } from './AchievementsPlaza.js';
@@ -137,7 +138,7 @@ export class Achievements {
     hydrating = false;
     /**
      * Distance-driven progress moves every frame, and every move used to write
-     * localStorage. Writes are coalesced instead: an unlock flushes at once,
+     * progressStorage. Writes are coalesced instead: an unlock flushes at once,
      * ordinary progress waits for the next tick past the interval.
      */
     dirty = false;
@@ -203,7 +204,7 @@ export class Achievements {
     hydrate() {
         this.hydrating = true;
         try {
-            const raw = JSON.parse(localStorage.getItem(STORAGE) ?? 'null');
+            const raw = JSON.parse(progressStorage.getItem(STORAGE) ?? 'null');
             if (raw && typeof raw === 'object') {
                 for (const [id, value] of Object.entries(raw)) {
                     const group = this.groups.get(id);
@@ -230,7 +231,7 @@ export class Achievements {
             const payload = {};
             for (const [id, group] of this.groups)
                 payload[id] = group.ids ? [...group.ids] : group.progress;
-            localStorage.setItem(STORAGE, JSON.stringify(payload));
+            progressStorage.setItem(STORAGE, JSON.stringify(payload));
         }
         catch { /* Private mode. */ }
     }

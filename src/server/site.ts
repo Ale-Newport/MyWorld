@@ -11,6 +11,7 @@ import { currentSession } from './auth/guard.ts'
 import { EDITOR } from './mode.ts'
 import { ValidationError } from './auth/guard.ts'
 import { lightCatalog } from './catalog.ts'
+import { readConfigDoc } from './github-sync/store.ts'
 
 /* ============================================================
    SITE CONTENT ACCESS
@@ -45,6 +46,27 @@ const parsed = new Map<string, SiteDocument>()
 function parse(revisionId: string, content: string | null | undefined): SiteDocument {
   if (!content) throw new Error(`Site revision ${revisionId} has no content`)
   const doc = migrateSiteDocument<SiteDocument>(JSON.parse(content))
+  // An existing editor may still have the original placeholder. Upgrade just
+  // that stock record in memory, keeping draft visibility, order and edits.
+  const old = doc.projects.find(p => p.id === 'gym-app' && p.title === 'Gym App'
+    && p.subcategory === 'Rigged animation system' && p.assetStatus === 'placeholder'
+    && p.shortDescription === 'One rigged athlete plus pose data and equipment, generating a large exercise library.'
+    && !p.assets.screenshots.length && !p.liveUrl)
+  const forge = snapshot.projects.find(p => p.id === 'gym-app')
+  if (old && forge) {
+    Object.assign(old, {
+      title: forge.title, category: forge.category, subcategory: forge.subcategory,
+      shortDescription: forge.shortDescription, description: forge.description, contribution: forge.contribution,
+      verifiedFacts: forge.verifiedFacts, metrics: forge.metrics, technologies: forge.technologies,
+      presentation: forge.presentation, assets: forge.assets, assetStatus: forge.assetStatus,
+      dataStatus: forge.dataStatus, needsReplacement: forge.needsReplacement, liveUrl: forge.liveUrl,
+    })
+    const chapter = doc.journeys.projects.sections.find(s => s.id === 'gym' && s.title === 'Gym App')
+    const updated = snapshot.journeys.projects.sections.find(s => s.id === 'gym')
+    if (chapter && updated) Object.assign(chapter, { title: updated.title, label: updated.label, subtitle: updated.subtitle })
+    const three = doc.techNodes.find(n => n.id === 'threejs')
+    if (three) three.evidence = three.evidence.filter(id => id !== old.id)
+  }
   if (parsed.size > 20) parsed.delete(parsed.keys().next().value!)
   parsed.set(revisionId, doc)
   return doc
@@ -68,6 +90,15 @@ function withCatalog(doc: SiteDocument): SiteDocument {
   return copy
 }
 
+// The editor can keep a cached import of github.json across local publishes.
+// Read its saved selections on each request. Production still uses the built file.
+async function editorDocument(doc: SiteDocument): Promise<SiteDocument> {
+  const { config, revision } = await readConfigDoc()
+  const catalog = lightCatalog()
+  if (!revision || !catalog) return withCatalog(doc)
+  return { ...doc, catalog: { ...catalog, placements: config.placements } } as SiteDocument
+}
+
 /** What the repository publishes: content/published/site.json, written by the editor's Publish. */
 let seedCache: SiteDocument | null = null
 const seedDoc = () => (seedCache ??= migrateSiteDocument<SiteDocument>(structuredClone(snapshot)))
@@ -85,7 +116,7 @@ export const publishedSite = cache(async (): Promise<{ doc: SiteDocument; revisi
   if (!EDITOR) return { doc: withCatalog(seedDoc()), revision: null }
   try {
     const { doc, revision } = await readPublishedSite()
-    return { doc: withCatalog(doc), revision }
+    return { doc: await editorDocument(doc), revision }
   } catch (error) {
     // A broken store must not take the public site down: fall back to the migrated seed.
     console.error('[site] could not read the published document; serving the seed', error)
@@ -112,7 +143,7 @@ export const loadSite = cache(async (): Promise<{ doc: SiteDocument; preview: bo
   } catch {
     preview = false
   }
-  if (preview && (await currentSession())) return { doc: withCatalog((await draftSite()).doc), preview: true }
+  if (preview && (await currentSession())) return { doc: await editorDocument((await draftSite()).doc), preview: true }
   return { doc: (await publishedSite()).doc, preview: false }
 })
 

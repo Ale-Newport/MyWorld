@@ -1,5 +1,6 @@
 'use client'
 
+import { consent } from '@/components/analytics/consent'
 import Link from 'next/link'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useCanvas2D } from '@/hooks/useCanvas2D'
@@ -49,7 +50,7 @@ export function LostInSpace() {
     const d = document.documentElement
     if (d.dataset.theme || d.dataset.themeLock) return
     let t: string | null = null
-    try { t = window.localStorage.getItem(THEME_KEY) } catch { /* the system decides */ }
+    try { if (consent()?.preferences) t = window.localStorage.getItem(THEME_KEY) } catch { /* the system decides */ }
     if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
     d.dataset.theme = t
     d.style.colorScheme = t

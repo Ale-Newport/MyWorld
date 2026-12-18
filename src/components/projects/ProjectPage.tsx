@@ -109,7 +109,7 @@ export function ProjectPage({ slug, github }: { slug: string; github?: ReactNode
           <E cms="project.summary" as="p" label="Summary" bind={`${at}.shortDescription`} className={styles.summary}>{p.shortDescription}</E>
         </div>
         <div className={styles.visual}>
-          {p.assets.screenshots[0] ? <img src={p.assets.screenshots[0]} alt={`${p.title} — screenshot`} className={styles.shot} /> : <ProjectVisual project={p} active interactive reducedMotion={reducedMotion} />}
+          {p.source === 'client' && p.assets.screenshots[0] ? <img src={p.assets.screenshots[0]} alt={`${p.title} — screenshot`} className={styles.shot} /> : <ProjectVisual project={p} active interactive reducedMotion={reducedMotion} />}
         </div>
       </header>
 

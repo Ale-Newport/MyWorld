@@ -1,3 +1,4 @@
+import { consent } from '@/components/analytics/consent'
 /* ============================================================
    THE WAY BACK
 
@@ -19,7 +20,7 @@ export const UNLOCKED_KEY = 'worldUnlocked'
 export function markReturn(progress: number) {
   try {
     window.sessionStorage.setItem(RETURN_KEY, String(progress))
-    window.localStorage.setItem(UNLOCKED_KEY, '1')
+    if (consent()?.preferences) window.localStorage.setItem(UNLOCKED_KEY, '1')
   } catch {
     // Private mode, or storage denied. The world simply shows its
     // own gate and the return simply starts at the top.

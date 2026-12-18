@@ -91,3 +91,12 @@
 .primary, .secondary { font: 500 0.78rem var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; padding: 0.9em 1.4em; border-radius: 999px; cursor: pointer; }
 .primary { background: var(--accent); color: var(--paper); border: 0; }
 .secondary { background: transparent; color: var(--text-primary); border: 1px solid var(--border-strong); }
+
+/* The glass and the world settle into focus as the existing canopy parts. */
+@media (prefers-reduced-motion: no-preference) {
+  .route { overflow: hidden; }
+  .route[data-phase='REVEALING'] .stage { animation: arrive 1.5s cubic-bezier(.18,.75,.22,1) both; }
+  @keyframes arrive { from { transform:scale(1.055); opacity:.58; } to { transform:none; opacity:1; } }
+}
+.returning { position:fixed; inset:0; z-index:101; pointer-events:all; background:var(--bg-primary); animation: close .44s ease-in-out both; }
+@keyframes close { from { opacity:0; } to { opacity:1; } }

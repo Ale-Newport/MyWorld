@@ -1,0 +1,6 @@
+.lists { min-width: 0; padding: 0; border: 0; display: grid; gap: 1rem; }
+.columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.6rem; }
+.rows { max-height: 22rem; overflow: auto; padding: 0; margin: .6rem 0; scrollbar-gutter: stable; }
+.rows li { display: flex; gap: .4rem; align-items: center; border-top: 1px solid var(--a-line); padding: .45rem .2rem; }
+.rows li > span:nth-child(2) { flex: 1; overflow-wrap: anywhere; }
+@media (max-width: 1040px) { .columns { grid-template-columns: minmax(0,1fr); } .rows { max-height: 15rem; } }

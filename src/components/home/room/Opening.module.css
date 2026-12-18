@@ -1,0 +1,15 @@
+.opening { position:fixed; inset:0; z-index:105; background:var(--bg-primary); color:var(--text-primary); display:grid; place-items:center; align-content:center; gap:.8rem; pointer-events:none; font:500 .68rem/1 var(--font-mono); text-transform:uppercase; letter-spacing:.16em; transition:opacity .43s ease-out,visibility .43s; animation:leave .34s 3.2s forwards; }
+.opening svg { color:var(--accent); }
+.mark { font-size:1.25rem; padding:.5em; border:1px solid; letter-spacing:-.035em; }
+.vine { stroke-dasharray:1; animation:grow 1.1s ease-out both; }
+.leaf { animation:bud .72s var(--ease-out-expo) both; }
+@keyframes grow { from { stroke-dashoffset:1; } }
+@keyframes bud { from { transform:scale(0); } }
+@keyframes leave { to { opacity:0; visibility:hidden; } }
+:global(body:has([data-room-host][data-ready=true])) .opening,
+:global(body:has([data-room-host][data-fallback=true] img[data-loaded])) .opening { opacity:0; visibility:hidden; }
+
+@media(prefers-reduced-motion:reduce) {
+  .vine,.leaf { animation:none; }
+  .opening { animation-duration:.001s !important; transition:none; }
+}

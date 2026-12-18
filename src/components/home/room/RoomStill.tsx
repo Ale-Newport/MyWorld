@@ -22,7 +22,8 @@ export function RoomStill() {
   return (
     <picture>
       <source media="(max-aspect-ratio: 4/5)" srcSet="/home-room/still-portrait.webp" />
-      <img className={styles.still} src="/home-room/still-landscape.webp" alt="" decoding="async" />
+      <img className={styles.still} src="/home-room/still-landscape.webp" alt="" decoding="async" fetchPriority="high"
+        onLoad={e => { e.currentTarget.dataset.loaded = 'true' }} />
     </picture>
   )
 }

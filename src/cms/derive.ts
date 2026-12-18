@@ -1,5 +1,6 @@
 import type { Chapter, ChapterId, Project as LegacyProject, TechNode } from '@/content/types'
 import type { Project, Section, SiteDocument, ToolboxDisplay } from './schema'
+import { canListRepoOnly, chapterProjects, defaultShows, publicRepoId, selectProjects } from './placements'
 import { CHAPTER_REQUIRES } from './chapters'
 import { resolveAnimation, type AnimatedSection, type SectionAnimationSettings } from '@/sections/catalog'
 import { projectFromRepo, readCatalog, techKey, type CatalogRepo, type LightCatalog } from './catalog'
@@ -63,6 +64,9 @@ export interface SiteContent {
   clientPalettes: Record<string, [string, string, string]>
   /** Published, listed projects in display order. */
   projects: (LegacyProject & Project)[]
+  universeProjects: (LegacyProject & Project)[]
+  worldProjects: (LegacyProject & Project)[]
+  showcase: (LegacyProject & Project)[]
   /** Published projects including hidden ones, for lookups by slug or id. */
   allProjects: (LegacyProject & Project)[]
   projectBySlug: Record<string, LegacyProject & Project>
@@ -145,7 +149,24 @@ export function deriveSite(doc: SiteDocument, { preview = false }: { preview?: b
   const merged = withCatalog(doc)
   const techNodesOf = merged.evidence.size ? doc.techNodes.map((n) => (merged.evidence.has(n.id) ? { ...n, evidence: [...n.evidence, ...merged.evidence.get(n.id)!] } : n)) : doc.techNodes
   const live = merged.projects.filter((p) => p.status === 'published' || (preview && p.status === 'draft')).sort((a, b) => a.order - b.order) as (LegacyProject & Project)[]
-  const listed = live.filter((p) => !p.hidden && p.status === 'published')
+  // GitHub-only entries are created solely from the public sync snapshot.
+  // Never unarchive a manual page or let a choice leak into another list.
+  const placements = merged.catalog?.placements
+  const explicit = new Set([placements?.projects, placements?.universe, placements?.world].flatMap(ids => ids ?? []))
+  const optional = new Set<string>()
+  for (const repo of merged.catalog?.repos ?? []) {
+    const id = publicRepoId(repo.id)
+    if (!explicit.has(id)) continue
+    const hand = doc.projects.find(p => p.id === repo.projectId)
+    if (!hand || !canListRepoOnly(hand, repo) || live.some(p => p.slug === repo.slug)) continue
+    const source = { ...repo, projectId: id, title: repo.name, linked: false }
+    const entry = projectFromRepo(source, live.length) as LegacyProject & Project
+    entry.presentation.motionComponent = hand.presentation.motionComponent
+    merged.repoByProject[id] = source
+    optional.add(id)
+    live.push(entry)
+  }
+  const listed = live.filter((p) => !p.hidden && !merged.repoByProject[p.id]?.hidden && p.status === 'published')
   const ids = new Set(live.map((p) => p.id))
   const onWall = new Set(live.filter((p) => !p.hidden).map((p) => p.id))
   const toolboxSection = doc.journeys.home.sections.find((s) => s.id === 'toolbox')
@@ -168,7 +189,33 @@ export function deriveSite(doc: SiteDocument, { preview = false }: { preview?: b
     universe: resolveAnimation('universe', sectionById('universe')?.animation),
   }
   const home = chaptersOf(doc.journeys.home, doc)
-  const projects = chaptersOf(doc.journeys.projects, doc)
+  const automatic = listed.filter(p => !optional.has(p.id))
+  const available = new Set(automatic.map(p => p.id))
+  const showcase = selectProjects(listed, placements?.projects ?? defaultShows(doc.journeys.projects.sections, available))
+  const authored = chaptersOf(doc.journeys.projects, doc)
+  // Keep experience/custom sections in their editorial slots. Existing project
+  // anchors travel with their subject when the selection is rearranged.
+  const selected = showcase.map((p): Chapter => {
+    const anchor = Object.keys(chapterProjects).find(k => chapterProjects[k] === p.id)
+    const existing = authored.find(c => c.id === anchor)
+    const mobile = p.id === 'gym-app' || p.id === chapterProjects.focus
+    if (existing && !mobile) return { ...existing, projectId: p.id }
+    return {
+      id: (anchor ?? `work-${p.slug}`) as ChapterId, projectId: p.id, index: 0, number: '',
+      title: p.title, label: p.subcategory ?? p.category, year: p.year,
+      group: mobile ? 'Products' : 'Projects', journey: 'projects',
+      vh: mobile ? 4.6 : 3.2, quickVh: 1.8,
+    }
+  })
+  const ordered: Chapter[] = []
+  let cursor = 0
+  for (const c of authored) {
+    if (!chapterProjects[c.id]) ordered.push(c)
+    else if (cursor < selected.length) ordered.push(selected[cursor++])
+  }
+  const projects = [...ordered, ...selected.slice(cursor)].map((c, index) =>
+    ({ ...c, index, number: String(index + 1).padStart(2, '0') }))
+  const clients = listed.filter(p => p.source === 'client')
   return {
     doc,
     profile: doc.profile,
@@ -180,8 +227,11 @@ export function deriveSite(doc: SiteDocument, { preview = false }: { preview?: b
     credentials: doc.credentials,
     experience: doc.experience,
     experienceById: Object.fromEntries(doc.experience.map((e) => [e.id, e])),
-    clientProjects: listed.filter((p) => p.source === 'client'),
-    featuredClientProjects: (doc.collections['pansofia.gallery'] ?? []).map((pid) => live.find((p) => p.id === pid)).filter((p): p is LegacyProject & Project => !!p && !p.hidden),
+    clientProjects: clients,
+    featuredClientProjects: selectProjects(clients, placements?.clients ?? doc.collections['pansofia.gallery'] ?? []),
+    showcase,
+    universeProjects: placements?.universe ? selectProjects(listed, placements.universe) : automatic,
+    worldProjects: placements?.world ? selectProjects(listed, placements.world) : automatic,
     clientPalettes: Object.fromEntries(live.filter((p) => p.palette?.length).map((p) => [p.slug, [p.palette![0], p.palette![1] ?? p.palette![0], p.palette![2] ?? p.palette![0]]])) as Record<string, [string, string, string]>,
     projects: listed,
     allProjects: live,

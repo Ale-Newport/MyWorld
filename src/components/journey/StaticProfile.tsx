@@ -33,7 +33,7 @@ import styles from './StaticProfile.module.css'
    ============================================================ */
 
 export function StaticProfile({ content }: { content: SiteContent }) {
-  const { profile, contact, education, credentials, projects, techNodes } = content
+  const { profile, contact, education, credentials, universeProjects: projects, techNodes } = content
   return (
     <div className={styles.host} id="profile-summary">
       <h1>{profile.name} — Software &amp; AI Engineer</h1>

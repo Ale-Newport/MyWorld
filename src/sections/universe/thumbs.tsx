@@ -24,38 +24,18 @@ const frame = (children: JSX.Element, label: string) => (
   </svg>
 )
 
-/** Points on an ellipse, for the orbits. */
-const on = (cx: number, cy: number, rx: number, ry: number, a: number): [number, number] => [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]
 
 const orbits = frame(
-  <g fill="none" strokeWidth="0.75">
-    {[
-      [26, 9],
-      [46, 16],
-      [66, 23],
-    ].map(([rx, ry], k) => (
-      <g key={k}>
-        <path d={`M ${80 - rx} 50 A ${rx} ${ry} 0 0 1 ${80 + rx} 50`} stroke={INK} strokeOpacity="0.32" strokeDasharray="1 3" strokeLinecap="round" />
-        <path d={`M ${80 + rx} 50 A ${rx} ${ry} 0 0 1 ${80 - rx} 50`} stroke={INK} strokeOpacity="0.28" />
-      </g>
-    ))}
-    <path d="M 62.5 56.3 A 26 9 0 0 0 80 59" stroke={ACCENT} strokeWidth="1.4" strokeOpacity="0.7" strokeLinecap="round" />
-    <circle cx="80" cy="50" r="3.2" stroke={INK} strokeOpacity="0.4" />
-    <circle cx="80" cy="50" r="1.3" fill={INK} />
-    {[0.4, 1.9, 3.5].map((a, i) => {
-      const [x, y] = on(80, 50, 26, 9, a + 1.2)
-      return <circle key={`h${i}`} cx={x} cy={y} r="2.3" fill={i === 0 ? ACCENT : INK3} />
-    })}
-    {Array.from({ length: 9 }, (_, i) => {
-      const [x, y] = on(80, 50, 46, 16, (i / 9) * Math.PI * 2 + 0.3)
-      return <circle key={`f${i}`} cx={x} cy={y} r="1.5" fill={i % 3 ? INK4 : TEAL} />
-    })}
-    {Array.from({ length: 14 }, (_, i) => {
-      const [x, y] = on(80, 50, 66, 23, (i / 14) * Math.PI * 2 + 0.1)
-      return <circle key={`a${i}`} cx={x} cy={y} r="1" fill={INK4} />
-    })}
-  </g>,
-  'Orbital system',
+  <g>
+    <path d="M16 12v76" stroke={TEAL} />
+    {[23,40,57,74].map(y => <g key={y} transform={`translate(16 ${y})`}>
+      <path d="M0 6Q0 -2 10 -6Q9 3 0 6" fill={ACCENT} />
+      <path d="M15 1h45" stroke={INK} strokeWidth="2" />
+      <path d="M15 6h60" stroke={INK4} strokeWidth=".5" />
+    </g>)}
+    <circle cx="121" cy="50" r="26" fill="none" stroke={TEAL} strokeDasharray="2 3" />
+    <rect x="108" y="24" width="26" height="52" rx="5" stroke={INK} fill={PAPER} />
+  </g>, 'Botanical index',
 )
 
 const constellation = frame(

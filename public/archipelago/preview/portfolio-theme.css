@@ -173,3 +173,16 @@ body.player #player-nav .hud-icon {display:none}
 @media (min-width:761px) and (min-height:501px) {
  body.player[data-input=touch] #notice {max-width:calc(100% - 2 * (var(--touch-right) + var(--touch-jump) + 24px))}
 }
+
+/* Carry the portfolio masthead through the canopy. */
+body.player #player-nav #player-home { display:inline-flex; align-items:center; gap:10px; border-radius:3px; }
+body.player #player-nav #player-home::before { content:'AN'; border:1px solid currentColor; padding:4px; font-weight:600; line-height:1; }
+@media (min-width: 850px) {
+  body.player #player-nav { inset:calc(var(--safe-top) + 22px) 3vw auto; pointer-events:none; align-items:center; }
+  body.player #player-nav :is(a,button) { pointer-events:auto; border-radius:3px; }
+  body.player #player-nav #player-home { margin-right:auto; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  body.player[data-landing] #player-nav { animation:island-nav .85s cubic-bezier(.16,.8,.22,1) both; }
+  @keyframes island-nav { from { opacity:0; transform:translateY(-12px); } }
+}

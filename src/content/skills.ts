@@ -17,7 +17,7 @@ const raw: Omit<TechNode, 'weight'>[] = [
   { id: 'javascript', name: 'JavaScript', group: 'language', evidence: ['three-body', 'labyrinth', 'primes', 'cinquillo-web', 'dots-and-boxes', 'video-player', 'vpn-client', 'personal-web', 'ml-test'] },
   { id: 'java', name: 'Java', group: 'language', evidence: ['stock-market-simulator'] },
   { id: 'c', name: 'C / C++', group: 'language', evidence: ['minecraft-seeds', 'chess-assistant'] },
-  { id: 'swift', name: 'Swift', group: 'language', evidence: ['gym-app'], note: 'Mobile client work — see CONTENT_STATUS.md' },
+  { id: 'swift', name: 'Swift', group: 'language', evidence: ['gym-app'], note: 'FORGE for iPhone and iPad' },
   { id: 'sql', name: 'SQL', group: 'language', evidence: ['keyframes', 'orca', 'tappedin', 'my-library'] },
   { id: 'html', name: 'HTML / CSS', group: 'language', evidence: ['personal-web', 'primes', 'cinquillo-web', 'ml-test', 'video-player'] },
   { id: 'scala', name: 'Scala', group: 'language', evidence: [], note: 'Studied at KCL; no public repository yet.' },
@@ -37,7 +37,7 @@ const raw: Omit<TechNode, 'weight'>[] = [
      stack, so both stand on the same evidence separately. */
   { id: 'node', name: 'Node.js', group: 'framework', evidence: ['keyframes'] },
   { id: 'express', name: 'Express', group: 'framework', evidence: ['keyframes'] },
-  { id: 'threejs', name: 'Three.js / WebGL', group: 'framework', evidence: ['robot-arm-portfolio', 'gym-app'] },
+  { id: 'threejs', name: 'Three.js / WebGL', group: 'framework', evidence: ['robot-arm-portfolio'] },
   { id: 'javafx', name: 'JavaFX', group: 'framework', evidence: ['stock-market-simulator'] },
   { id: 'flask', name: 'Flask', group: 'framework', evidence: ['cinquillo-fair'] },
   { id: 'reactnative', name: 'React Native', group: 'framework', evidence: ['events-app'] },

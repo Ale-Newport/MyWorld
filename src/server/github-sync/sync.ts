@@ -275,7 +275,11 @@ export async function rebuild(o: RebuildOptions = {}): Promise<{ published: stri
   } catch (e) {
     readError = (e as Error).message
   }
-  const build = buildCatalog({ login, config, repos: await loadRepos(), handcrafted: o.handcrafted ?? handcraftedProjects(), previous })
+  const repos = await loadRepos()
+  const build = buildCatalog({ login, config, repos, handcrafted: o.handcrafted ?? handcraftedProjects(), previous })
+  // The editor may have a published catalogue but no local snapshot yet.
+  // Changing its lists must not blank all the existing repository pages.
+  if (!repos.length && previous?.repos.length) build.catalog.repos = previous.repos
   await saveAssignments(build.assignments)
   if (readError) return { published: publisher.configured ? 'failed' : 'not-configured', to: null, build, error: `The published catalogue could not be read: ${readError}` }
   const next: PublishedCatalog = { ...build.catalog, syncedAt: new Date(at).toISOString() }

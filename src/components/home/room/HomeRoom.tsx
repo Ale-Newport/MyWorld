@@ -452,7 +452,7 @@ export function HomeRoom() {
     // The site's theme toggled (or followed the system): day or night, cross-faded over the same light; at once
     // under reduced motion, and before the first frame.
     const unsubNight = onNight((night) => {
-      engine?.setNight(night, useJourney.getState().reducedMotion || !up)
+      engine?.setNight(night, useJourney.getState().reducedMotion || !up || !!document.documentElement.dataset.ink)
       wake()
     })
 

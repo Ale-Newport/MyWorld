@@ -1,3 +1,4 @@
+import { progressStorage } from './portfolio/world2/progress-storage.js';
 import * as THREE from 'three';
 import {Prompts} from './portfolio/world2/interactions/Prompts.js';
 import {Bin} from './portfolio/world/core/Disposal.js';
@@ -35,8 +36,8 @@ const flat=(v)=>new THREE.Vector2(v.x,v.z);
 const world=(node)=>node.getWorldPosition(new THREE.Vector3());
 const fmt=(s)=>s<60?`${s.toFixed(2)} s`:`${Math.floor(s/60)}:${(s%60).toFixed(2).padStart(5,'0')}`;
 const STORE='archipelago-activities-v1';
-function readBest(){try{return JSON.parse(localStorage.getItem(STORE)??'{}')??{};}catch{return {};}}
-function writeBest(key,value){try{const all=readBest();all[key]=value;localStorage.setItem(STORE,JSON.stringify(all));}catch{/* private mode: the run still counts, it is just not remembered */}}
+function readBest(){try{return JSON.parse(progressStorage.getItem(STORE)??'{}')??{};}catch{return {};}}
+function writeBest(key,value){try{const all=readBest();all[key]=value;progressStorage.setItem(STORE,JSON.stringify(all));}catch{/* private mode: the run still counts, it is just not remembered */}}
 
 /** Does segment a→b cross segment c→d (all in the ground plane)? */
 function crosses(a,b,c,d){

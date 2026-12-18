@@ -1,7 +1,7 @@
 /* ============================================================
    FIRST-PARTY AUDIENCE EVENTS — the client half
 
-   No cookies, no storage of identifiers, no third parties. A few
+   Only after an explicit opt-in. No persistent visitor identifier. A few
    named events are batched and sent to /api/analytics/collect
    with sendBeacon. The server derives a daily-rotating, salted
    visitor hash from the request (never stored raw) and drops
@@ -14,32 +14,37 @@
    admin or its preview frame, or under automation (QA runs).
    ============================================================ */
 
+import { consent } from './consent'
+
 type Props = Record<string, string | number | boolean | null | undefined>
 interface Event { type: string; path: string; props: Props; at: number }
 
 let queue: Event[] = []
 let timer = 0
-let allowed: boolean | null = null
+
 
 function permitted(): boolean {
   if (typeof window === 'undefined') return false
-  if (allowed !== null) return allowed
+  if (!consent()?.analytics) return false
   const nav = navigator as Navigator & { globalPrivacyControl?: boolean; webdriver?: boolean }
   const optOut = nav.globalPrivacyControl === true || navigator.doNotTrack === '1'
   const excluded = document.documentElement.dataset.analytics !== 'on' || location.pathname.startsWith('/admin') || window.parent !== window || nav.webdriver === true
-  allowed = !optOut && !excluded
-  return allowed
+  return !optOut && !excluded
 }
 
 /** Re-evaluated when the <Analytics> component mounts or unmounts. */
 export function resetConsent() {
-  allowed = null
+  if (timer) window.clearTimeout(timer)
+  timer = 0
+  queue = []
+  lastView = { path: '', at: 0 }
 }
 
 function flush() {
   timer = 0
   if (!queue.length) return
-  const body = JSON.stringify({ events: queue.slice(0, 40), referrer: document.referrer.slice(0, 300), width: window.innerWidth, touch: matchMedia('(pointer: coarse)').matches })
+  if (!permitted()) return resetConsent()
+  const body = JSON.stringify({ events: queue.slice(0, 40), referrer: document.referrer ? new URL(document.referrer).origin : '', width: window.innerWidth, touch: matchMedia('(pointer: coarse)').matches })
   queue = queue.slice(40)
   const sent = navigator.sendBeacon?.('/api/analytics/collect', new Blob([body], { type: 'application/json' }))
   if (!sent) void fetch('/api/analytics/collect', { method: 'POST', body, keepalive: true, headers: { 'content-type': 'application/json' } }).catch(() => {})

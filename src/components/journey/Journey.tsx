@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import { JourneyProvider } from './JourneyProvider'
 import { Hud } from '@/components/navigation/Hud'
 import { IndexOverlay } from '@/components/navigation/IndexOverlay'
@@ -16,6 +17,7 @@ import { useEditing, useSite } from '@/cms/context'
 import { track } from '@/components/analytics/track'
 import { CustomSection } from '@/cms/sections'
 import { Chapter } from './Chapter'
+import { RoomOpening } from '@/components/home/room/RoomOpening'
 import { RoomLoading } from '@/components/home/room/RoomStill'
 import styles from './Journey.module.css'
 
@@ -40,6 +42,7 @@ const HomeRoom = dynamic(
 /* The projects journey's sprig sheet: its own chunk, so the homepage —
    which never draws it — does not download it. Server-rendered on
    /projects as before. */
+const Showcase = dynamic(() => import('./chapters/Showcase').then(m => m.Showcase))
 const Vegetation = dynamic(() => import('@/components/vegetation/Vegetation').then((m) => m.Vegetation))
 
 /* ============================================================
@@ -205,8 +208,9 @@ export function Journey({ journey }: { journey: JourneyId }) {
   }, [])
 
   const list = useSite().journeys[journey].chapters
-  // In the admin's preview the editor draws its own pointer feedback.
   const editing = useEditing()
+  if (!list.length) return <main style={{ padding: '10vw' }}><h1>Projects</h1><Link href="/">Return to the portfolio</Link></main>
+  // In the admin's preview the editor draws its own pointer feedback.
 
   return (
     <JourneyProvider journey={journey}>
@@ -222,11 +226,13 @@ export function Journey({ journey }: { journey: JourneyId }) {
 
       {/* The room is the home journey's alone; `/projects` keeps
           the sprig sheet exactly as it shipped. */}
+      {journey === 'home' && !editing && <RoomOpening />}
       {journey === 'home' ? <HomeRoom /> : <Vegetation />}
 
       <main id="journey" className={`journey ${styles.journey}`} data-journey={journey}>
         {list.map((c) => {
           /* Sections added in the editor have no component of their own. */
+          if (c.projectId && c.id !== 'stock' && c.id !== 'chess') return <Showcase key={c.id} chapter={c} />
           const Component = CHAPTER_COMPONENTS[c.id]
           return Component ? <Component key={c.id} /> : <CustomSection key={c.id} id={c.id} />
         })}

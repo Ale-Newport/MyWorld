@@ -1,7 +1,7 @@
 import { loadSite } from '@/server/site'
 import { SiteContentProvider } from '@/cms/context'
 import { GardenCover } from '@/components/home/botanical/GardenCover'
-import { Analytics } from '@/components/analytics/Analytics'
+import { Privacy } from '@/components/analytics/Privacy'
 import { personJsonLd, siteMetadata, siteViewport } from '@/designs/metadata'
 import { DesignPreviewBadge } from '@/designs/PreviewBadge'
 import { typefaceCss } from '@/styles/typefaces'
@@ -41,7 +41,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         {/* Outlives every public route: the leaves the homepage closes
             over itself are the ones the world arrives under. */}
         <GardenCover />
-        {doc.settings.options.analytics && !preview && <Analytics />}
+        {!preview && <Privacy analytics={doc.settings.options.analytics} email={doc.contact.find(c => c.id === 'email')?.href} />}
         <DesignPreviewBadge design="original" />
       </SiteContentProvider>
     </>

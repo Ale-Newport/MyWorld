@@ -1,4 +1,4 @@
-import { Analytics } from '@/components/analytics/Analytics'
+import { Privacy } from '@/components/analytics/Privacy'
 import { FirstPaintScript } from '@/components/site/FirstPaintScript'
 import { themeScript } from '@/components/site/theme-script'
 import { personJsonLd, siteMetadata, siteViewport } from '@/designs/metadata'
@@ -41,7 +41,7 @@ export default async function AtlasLayout({ children }: { children: React.ReactN
         </main>
         <Footer site={site} />
       </div>
-      {doc.settings.options.analytics && !preview ? <Analytics /> : null}
+      {!preview && <Privacy analytics={doc.settings.options.analytics} email={doc.contact.find(c => c.id === 'email')?.href} />}
       <DesignPreviewBadge design="atlas" />
     </>
   )

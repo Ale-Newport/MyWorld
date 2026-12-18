@@ -1,5 +1,7 @@
 'use client'
 
+import { consent } from '@/components/analytics/consent'
+import { spreadInk } from './ink'
 import { useSyncExternalStore } from 'react'
 import { THEME_KEY as KEY } from './theme-script'
 
@@ -21,6 +23,7 @@ export const THEME_EVENT = 'site:theme'
 
 function stored(): Theme | null {
   try {
+    if (!consent()?.preferences) return null
     const t = window.localStorage.getItem(KEY)
     return t === 'light' || t === 'dark' ? t : null
   } catch {
@@ -44,8 +47,9 @@ function apply(t: Theme) {
   window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: { theme: t } }))
 }
 
-export function setTheme(t: Theme) {
-  try { window.localStorage.setItem(KEY, t) } catch { /* the choice lasts this page only */ }
+export function setTheme(t: Theme, origin?: HTMLElement) {
+  if (origin) return spreadInk(origin, () => setTheme(t), t === 'dark')
+  try { if (consent()?.preferences) window.localStorage.setItem(KEY, t) } catch { /* the choice lasts this page only */ }
   apply(t)
 }
 

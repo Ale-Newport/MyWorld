@@ -96,8 +96,8 @@ export const projectChapters: Chapter[] = [
   {
     id: 'gym', index: 3, number: '04',
     journey: 'projects', group: 'Products',
-    title: 'Gym App', label: 'ONE MODEL, MANY MOVEMENTS',
-    subtitle: 'Rigged pose-data exercise system',
+    title: 'FORGE', label: 'ADAPTIVE TRAINING',
+    subtitle: 'Training and nutrition on iPhone and iPad',
     vh: 4.4, quickVh: 1.8,
   },
   {

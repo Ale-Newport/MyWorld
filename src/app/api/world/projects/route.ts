@@ -20,7 +20,7 @@ export const dynamic = 'force-static'
 export async function GET() {
   const { doc } = await publishedSite()
   const site = deriveSite(doc)
-  const projects = site.projects.map((p) => {
+  const projects = site.worldProjects.map((p) => {
     const repo = site.repoByProject[p.id] ?? null
     const group = projectGroup(p, repo)
     return {
@@ -40,5 +40,5 @@ export async function GET() {
     }
   })
   // Built with the deploy: the moment this list was made.
-  return Response.json({ generatedAt: new Date().toISOString(), projects })
+  return Response.json({ generatedAt: new Date().toISOString(), curated: !!site.catalog?.placements?.world, projects })
 }

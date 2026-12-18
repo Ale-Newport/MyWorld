@@ -37,6 +37,8 @@ export interface MarkdownOptions {
   /** The highest heading the body may hold. A post's title is its page's h1, so by default `#` and `##` are
       both h2 (people write either for a section), `###` an h3 and `####` an h4. */
   firstHeading?: 1 | 2 | 3
+  /** Syndicated READMEs can embed arbitrary third-party counters and badges. */
+  remoteImagesAsLinks?: boolean
 }
 
 /** Quotes and lists inside quotes and lists stop nesting here; deeper lines are read as text. */
@@ -280,7 +282,7 @@ function closer(text: string, at: number, char: string, run: number): number {
   return -1
 }
 
-interface InlineContext { links: boolean; depth: number }
+interface InlineContext { remoteImagesAsLinks?: boolean; links: boolean; depth: number }
 
 function inline(text: string, key: string, ctx: InlineContext): ReactNode[] {
   if (ctx.depth > MAX_INLINE_DEPTH) return [text]
@@ -290,7 +292,7 @@ function inline(text: string, key: string, ctx: InlineContext): ReactNode[] {
   let n = 0
   const k = () => `${key}.${n++}`
   const flush = () => { if (buffer) { out.push(buffer); buffer = '' } }
-  const deeper = (t: string, links = ctx.links) => inline(t, k(), { links, depth: ctx.depth + 1 })
+  const deeper = (t: string, links = ctx.links) => inline(t, k(), { ...ctx, links, depth: ctx.depth + 1 })
 
   let i = 0
   while (i < text.length) {
@@ -333,7 +335,10 @@ function inline(text: string, key: string, ctx: InlineContext): ReactNode[] {
       if (dest) {
         flush()
         const alt = markdownInlineToPlain(text.slice(i + 2, end))
-        if (dest.url && isSafeSrc(dest.url)) out.push(<img key={k()} src={dest.url} alt={alt} title={dest.title} loading="lazy" decoding="async" />)
+        if (ctx.remoteImagesAsLinks && dest.url && /^https:\/\//i.test(dest.url) && isSafeSrc(dest.url)) {
+          if (ctx.links) out.push(<a key={k()} href={dest.url} {...outbound(dest.url)}>{alt || dest.title || 'View image'}</a>)
+          else buffer += alt || dest.title || 'View image'
+        } else if (dest.url && isSafeSrc(dest.url)) out.push(<img key={k()} src={dest.url} alt={alt} title={dest.title} loading="lazy" decoding="async" />)
         else buffer += alt
         i = dest.end
         continue
@@ -392,7 +397,7 @@ function inline(text: string, key: string, ctx: InlineContext): ReactNode[] {
 
 const slug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
 
-interface RenderContext { first: number; ids: Map<string, number> }
+interface RenderContext { remoteImagesAsLinks?: boolean; first: number; ids: Map<string, number> }
 
 /** A paragraph that is one image and nothing else is a figure, its title the caption. */
 const LONE_IMAGE = /^!\[[^\]\n]*\]\([^\n]*\)$/
@@ -409,13 +414,13 @@ function renderBlock(block: MarkdownBlock, key: string, ctx: RenderContext): Rea
       const base = slug(markdownInlineToPlain(block.text)) || 'section'
       const seen = ctx.ids.get(base) ?? 0
       ctx.ids.set(base, seen + 1)
-      return <Tag key={key} id={seen ? `${base}-${seen + 1}` : base}>{inline(block.text, key, { links: true, depth: 0 })}</Tag>
+      return <Tag key={key} id={seen ? `${base}-${seen + 1}` : base}>{inline(block.text, key, { remoteImagesAsLinks: ctx.remoteImagesAsLinks, links: true, depth: 0 })}</Tag>
     }
     case 'paragraph': {
       if (LONE_IMAGE.test(block.text)) {
         const end = block.text.indexOf('](')
         const dest = destination(block.text, end + 1)
-        if (dest && dest.end === block.text.length && dest.url && isSafeSrc(dest.url)) {
+        if (dest && dest.end === block.text.length && dest.url && isSafeSrc(dest.url) && !(ctx.remoteImagesAsLinks && /^https:\/\//i.test(dest.url))) {
           return (
             <figure key={key}>
               <img src={dest.url} alt={markdownInlineToPlain(block.text.slice(2, end))} loading="lazy" decoding="async" />
@@ -424,7 +429,7 @@ function renderBlock(block: MarkdownBlock, key: string, ctx: RenderContext): Rea
           )
         }
       }
-      return <p key={key}>{inline(block.text, key, { links: true, depth: 0 })}</p>
+      return <p key={key}>{inline(block.text, key, { remoteImagesAsLinks: ctx.remoteImagesAsLinks, links: true, depth: 0 })}</p>
     }
     case 'code':
       return <pre key={key} data-lang={block.lang ?? undefined}><code className={block.lang ? `language-${block.lang}` : undefined}>{block.text}</code></pre>
@@ -437,7 +442,7 @@ function renderBlock(block: MarkdownBlock, key: string, ctx: RenderContext): Rea
         const k = `${key}.${i}`
         return (
           <li key={k}>
-            {tight ? <>{inline((item[0] as { text: string }).text, k, { links: true, depth: 0 })}{renderBlocks(item.slice(1), k, ctx)}</> : renderBlocks(item, k, ctx)}
+            {tight ? <>{inline((item[0] as { text: string }).text, k, { remoteImagesAsLinks: ctx.remoteImagesAsLinks, links: true, depth: 0 })}{renderBlocks(item.slice(1), k, ctx)}</> : renderBlocks(item, k, ctx)}
           </li>
         )
       })
@@ -450,7 +455,7 @@ function renderBlock(block: MarkdownBlock, key: string, ctx: RenderContext): Rea
 
 /** The post's body as React elements: safe to put anywhere, styled by whoever places it. */
 export function renderMarkdown(source: string, options: MarkdownOptions = {}): ReactNode {
-  const ctx: RenderContext = { first: options.firstHeading ?? 2, ids: new Map() }
+  const ctx: RenderContext = { remoteImagesAsLinks: options.remoteImagesAsLinks, first: options.firstHeading ?? 2, ids: new Map() }
   return renderBlocks(parseMarkdown(source), 'md', ctx)
 }
 

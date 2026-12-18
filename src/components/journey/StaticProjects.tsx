@@ -29,7 +29,7 @@ import styles from './StaticProfile.module.css'
    ============================================================ */
 
 export function StaticProjects({ content }: { content: SiteContent }) {
-  const { experience, projects, profile } = content
+  const { experience, showcase: projects, profile } = content
   return (
     <div className={styles.host} id="projects-summary">
       <h1>Projects and professional work — {profile.name}</h1>

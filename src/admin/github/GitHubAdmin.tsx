@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ProjectLists } from './ProjectLists'
 import { api, AdminError } from '../api'
 import { Icon } from '../ui/icons'
 import { Dialog, Loading, Notice, PageHeader, Panel, Segmented, Switch } from '../ui/kit'
@@ -179,6 +180,8 @@ export function GitHubAdmin() {
             </span>
           </section>
         </div>
+
+        <ProjectLists status={s} save={save} busy={!!busy} />
 
         <Panel id="schedule" title="Schedule" description="A scheduled sync needs nobody’s computer: Cloudflare calls the site every hour and a sync runs when one is due.">
           <ScheduleForm config={config} busy={!!busy} onSave={(c) => save(c, 'GitHub synchronisation schedule changed')} />

@@ -1,4 +1,5 @@
 import published from '../../content/published/github.json' with { type: 'json' }
+import { publicRepoId } from '@/cms/placements'
 import type { CatalogRepo, LightCatalog, PublishedCatalog } from '@/cms/catalog'
 
 /* ============================================================
@@ -29,7 +30,7 @@ export function publishedCatalog(): PublishedCatalog | null {
 export function lightCatalog(): LightCatalog | null {
   if (light === undefined) {
     const c = publishedCatalog()
-    light = c ? { account: c.account, syncedAt: c.syncedAt, repos: c.repos.map((r) => { const repo: CatalogRepo & { readme?: string | null } = { ...r, features: [] }; delete repo.readme; return repo }) } : null
+    light = c ? { placements: c.placements, account: c.account, syncedAt: c.syncedAt, repos: c.repos.map((r) => { const repo: CatalogRepo & { readme?: string | null } = { ...r, features: [] }; delete repo.readme; return repo }) } : null
   }
   return light
 }
@@ -49,7 +50,7 @@ const pages = new Map<string, (CatalogRepo & { readme: string | null }) | null>(
 /** A project page's GitHub material: the README (sanitised Markdown) and the feature lines, by site project id. */
 export function repoPage(projectId: string): (CatalogRepo & { readme: string | null }) | null {
   if (!pages.has(projectId)) {
-    const repo = publishedCatalog()?.repos.find((r) => r.projectId === projectId) ?? null
+    const repo = publishedCatalog()?.repos.find((r) => r.projectId === projectId || publicRepoId(r.id) === projectId) ?? null
     pages.set(projectId, repo && repo.readme ? { ...repo, readme: withoutHero(repo.readme, repo.image?.src) } : repo)
   }
   return pages.get(projectId)!

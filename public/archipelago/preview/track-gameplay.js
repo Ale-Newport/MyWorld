@@ -1,3 +1,4 @@
+import { progressStorage } from './portfolio/world2/progress-storage.js';
 import * as THREE from 'three';
 import {Circuit} from './portfolio/world2/interactions/Circuit.js';
 import {Prompts} from './portfolio/world2/interactions/Prompts.js';
@@ -30,8 +31,8 @@ export function createTrackFurniture(root){
 
 function storageKey(checkpoints){const data=JSON.stringify(checkpoints.map(g=>[...g.position,...g.scale].map(v=>Math.round(v*100))));let hash=2166136261;for(let i=0;i<data.length;i++)hash=Math.imul(hash^data.charCodeAt(i),16777619);return 'helloworld-v4-catalunya-laps-'+(hash>>>0).toString(36);}
 class NativeCircuit extends Circuit{
- load(){try{const raw=JSON.parse(localStorage.getItem(this.references.storageKey)??'null');if(Array.isArray(raw?.records))this.records=raw.records.filter(r=>Number.isFinite(r?.time)&&r.time>0).sort((a,b)=>a.time-b.time).slice(0,10);}catch{}}
- save(){try{localStorage.setItem(this.references.storageKey,JSON.stringify({records:this.records}));}catch{}}
+ load(){try{const raw=JSON.parse(progressStorage.getItem(this.references.storageKey)??'null');if(Array.isArray(raw?.records))this.records=raw.records.filter(r=>Number.isFinite(r?.time)&&r.time>0).sort((a,b)=>a.time-b.time).slice(0,10);}catch{}}
+ save(){try{progressStorage.setItem(this.references.storageKey,JSON.stringify({records:this.records}));}catch{}}
  // Imported refs use a reflected authored basis. Native Three.js curves use the
  // normal basis, so align only the visual plane with the actual checkpoint line.
  place(mesh,gate){super.place(mesh,gate);mesh.rotation.y=gate.rotation;}

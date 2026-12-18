@@ -3,6 +3,7 @@
 import { lazy, Suspense, useMemo } from 'react'
 import type { Project, MotionComponent } from '@/content/types'
 import type { ProjectVisualProps } from './types'
+import { sceneFor } from './scenes'
 import styles from './visual.module.css'
 
 /* Every project motion graphic is its own chunk. Only the one
@@ -29,14 +30,18 @@ const REGISTRY: Record<MotionComponent, React.LazyExoticComponent<React.Componen
   GenericProjectMotion: lazy(() => import('./GenericProjectMotion').then((m) => ({ default: m.GenericProjectMotion }))),
 }
 
+const AppScreens = lazy(() => import('./AppScreens').then(m => ({ default: m.AppScreens })))
+const Diagram = lazy(() => import('./Diagram').then(m => ({ default: m.Diagram })))
+
 interface Props extends Omit<ProjectVisualProps, 'project'> {
   project: Project
 }
 
 export function ProjectVisual({ project, ...rest }: Props) {
   const Comp = useMemo(
-    () => REGISTRY[project.presentation.motionComponent] ?? REGISTRY.GenericProjectMotion,
-    [project.presentation.motionComponent],
+    () => project.id === 'gym-app' || project.id === 'gh-wyllex-web' ? AppScreens
+      : sceneFor(project) ? Diagram : REGISTRY[project.presentation.motionComponent] ?? REGISTRY.GenericProjectMotion,
+    [project],
   )
   return (
     <Suspense fallback={<div className={styles.wrap} aria-hidden="true" />}>

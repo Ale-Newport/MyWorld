@@ -1,4 +1,6 @@
 [
+  "components/analytics/consent",
+  "world2/progress-storage",
   "world2/content/projects",
   "world2/content/boards",
   "world2/interactions/Projects",

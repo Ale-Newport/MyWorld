@@ -11,7 +11,6 @@ export function Analytics() {
   const pathname = usePathname()
   useEffect(() => {
     document.documentElement.dataset.analytics = 'on'
-    resetConsent()
     return () => {
       delete document.documentElement.dataset.analytics
       resetConsent()

@@ -1,3 +1,5 @@
+import siteJson from '../../../content/published/site.json' with { type: 'json' }
+import { canListRepoOnly, defaultShows, publicRepoId, type Choice, type Placements } from '../../cms/placements.ts'
 import { CATALOG_GROUPS, type PublishedCatalog } from '../../cms/catalog.ts'
 import { env } from '../env.ts'
 import { EDITOR } from '../mode.ts'
@@ -33,6 +35,8 @@ export interface SyncStatus {
   connection: { authenticated: boolean; rate: SyncState['rate'] }
   publishing: { target: string; configured: boolean }
   scheduler: { cron: string; secretSet: boolean; lastCallAt: number | null }
+  choices: Choice[]
+  defaults: Required<Placements>
   config: SyncConfig
   revision: string | null
   state: Pick<SyncState, 'lastSuccessAt' | 'lastAttemptAt' | 'resume' | 'rateLimitedUntil' | 'publishedAt' | 'publishedTo' | 'rebuildWanted'>
@@ -50,6 +54,27 @@ export async function syncStatus({ previous = null }: { previous?: PublishedCata
   const [{ config, revision }, state, stored, runs, holder] = await Promise.all([readConfigDoc(), readState(), loadRepos(), listRuns(30), leaseHolder()])
   const handcrafted = handcraftedProjects()
   const build = buildCatalog({ login, config, repos: stored, handcrafted, previous })
+  const catalogue = !stored.length && previous ? previous.repos : build.catalog.repos
+  const linked = new Map(catalogue.filter(r => r.linked).map(r => [r.projectId, r]))
+  const choices: Choice[] = siteJson.projects
+    .filter(p => p.status === 'published' && !p.hidden && !linked.get(p.id)?.hidden)
+    .sort((a, b) => a.order - b.order)
+    .map(p => ({ id: p.id, title: p.title, source: p.source, repository: linked.get(p.id)?.name }))
+  for (const r of catalogue) {
+    if (r.hidden || r.linked || choices.some(p => p.id === r.projectId)) continue
+    choices.push({ id: r.projectId, title: r.title, source: 'github', repository: r.name })
+  }
+  const ids = choices.map(p => p.id)
+  // Only show these as options, never include them in an automatic selection.
+  for (const r of catalogue) {
+    if (canListRepoOnly(siteJson.projects.find(p => p.id === r.projectId), r)) {
+      choices.push({ id: publicRepoId(r.id), title: r.name, source: 'GitHub only' })
+    }
+  }
+  const defaults = {
+    projects: defaultShows(siteJson.journeys.projects.sections, new Set(ids)),
+    universe: ids, world: ids, clients: siteJson.collections['pansofia.gallery'],
+  }
   const verdicts = new Map(build.verdicts.map((v) => [v.id, v]))
   const titles = new Map(handcrafted.map((p) => [p.id, p.title]))
   const publisher = defaultPublisher()
@@ -72,6 +97,7 @@ export async function syncStatus({ previous = null }: { previous?: PublishedCata
     // Published in the catalogue's order, then the rest by name.
     .sort((a, b) => (order.get(a.meta.id) ?? Infinity) - (order.get(b.meta.id) ?? Infinity) || a.meta.name.localeCompare(b.meta.name))
   return {
+    choices, defaults,
     account: { login, url: `https://github.com/${login}` },
     mode: EDITOR ? 'editor' : 'deployed',
     connection: { authenticated: !!env('GITHUB_SYNC_TOKEN'), rate: state.rate },

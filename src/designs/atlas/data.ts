@@ -79,7 +79,7 @@ export interface WorkChart {
 export function workChart(site: SiteContent): WorkChart {
   const marks: Mark[] = []
   let undated = 0
-  for (const p of site.projects) {
+  for (const p of site.universeProjects) {
     const year = yearOf(p)
     if (year === null) { undated++; continue }
     marks.push({ slug: p.slug, title: p.title, year, field: fieldOf(site, p), summary: p.shortDescription, featured: p.featured })
@@ -173,6 +173,7 @@ export function formatDay(iso: string | null): string | null {
 
 /** The projects shown as specimens on the home page: the featured ones in display order, at most six. */
 export function selectedWork(site: SiteContent): SiteContent['projects'] {
+  if (site.catalog?.placements?.universe) return site.universeProjects.slice(0, 6)
   const hero = site.projects.filter((p) => p.importance === 'hero')
   const rest = site.projects.filter((p) => p.importance !== 'hero' && p.featured && p.source !== 'client')
   return [...hero, ...rest].slice(0, 6)

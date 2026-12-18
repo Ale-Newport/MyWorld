@@ -8,7 +8,7 @@ export const generateMetadata = projectsMetadata
 
 export default async function AtlasProjects() {
   const { site } = await atlasSite()
-  const rows: RegisterRow[] = site.projects.map((p) => {
+  const rows: RegisterRow[] = (site.catalog?.placements?.projects ? site.showcase : site.projects).map((p) => {
     const field = fieldOf(site, p)
     return {
       slug: p.slug,
@@ -30,7 +30,7 @@ export default async function AtlasProjects() {
     <section className={a.plate} aria-labelledby="register">
       <header className={a.plateHead}>
         <h1 className={a.plateTitle} id="register">Projects</h1>
-        <p className={a.plateNote}>Every published project. Choose a field under the bar, or search by name, tool or client.</p>
+        <p className={a.plateNote}>Selected projects. Choose a field under the bar, or search by name, tool or client.</p>
       </header>
       <Register rows={rows} fields={fields} />
     </section>

@@ -1,5 +1,6 @@
 'use client'
 
+import { consent } from '@/components/analytics/consent'
 import Link from 'next/link'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useSite } from '@/cms/context'
@@ -44,7 +45,7 @@ function subscribeUnlocked(): () => void {
 
 function readUnlocked(): boolean {
   try {
-    return window.localStorage.getItem(UNLOCKED_KEY) === '1'
+    return !!consent()?.preferences && window.localStorage.getItem(UNLOCKED_KEY) === '1'
   } catch {
     // Storage denied. Everyone is a first-time visitor, which is
     // the more generous of the two mistakes available here.

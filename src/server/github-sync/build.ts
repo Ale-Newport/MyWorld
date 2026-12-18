@@ -258,7 +258,7 @@ export function buildCatalog({ login, config, repos, handcrafted, previous = nul
     pending: count('pending'),
     gone: count('gone'),
   }
-  return { catalog: { version: 1, account: { login, url: `https://github.com/${login}` }, repos: entries }, verdicts, assignments: [...assignments.values()], totals }
+  return { catalog: { version: 1, ...(config.placements ? { placements: config.placements } : {}), account: { login, url: `https://github.com/${login}` }, repos: entries }, verdicts, assignments: [...assignments.values()], totals }
 }
 
 /** The text of the published file: stable key order, two-space indent, a final newline. */

@@ -23,7 +23,7 @@
   -webkit-user-select: none;
   /* The wall's own cream, for words and the vine alike, and the dark of the hedge for the
      shade they stand in. */
-  --cream: var(--bg-primary, #f6f0e6);
+  --cream: #f6f0e6;
   --shade-rgb: 9 16 3;
   color: var(--cream);
   opacity: 0;
@@ -312,3 +312,7 @@
   .leaf { fill: Highlight; }
   .glow { forced-color-adjust: none; background: Highlight; }
 }
+
+.signature { display:flex; align-items:center; justify-content:center; gap:.75em; margin-bottom:2rem; font:500 clamp(.58rem,2.6vw,.72rem)/1 var(--font-mono); text-transform:uppercase; letter-spacing:.08em; }
+.signature b { border:1px solid currentColor; padding:.42em; }
+.signature span { opacity:.58; }

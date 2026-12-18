@@ -44,7 +44,7 @@ export function GitHubDetails({ repo }: { repo: CatalogRepo & { readme: string |
             {languages.map((l) => <li key={l.name}><span>{l.name}</span> <span className={styles.share}>{(l.share * 100).toFixed(l.share < 0.1 ? 1 : 0)}%</span></li>)}
           </ul>
         )}
-        {repo.readme && <div className={styles.readme}>{renderMarkdown(repo.readme, { firstHeading: 3 })}</div>}
+        {repo.readme && <div className={styles.readme}>{renderMarkdown(repo.readme, { firstHeading: 3, remoteImagesAsLinks: true })}</div>}
         <p className={styles.source}>From <a href={repo.url} target="_blank" rel="noopener noreferrer">{repo.fullName}</a>{repo.readme ? '’s README' : ''}, synchronised daily.</p>
       </section>
     </>

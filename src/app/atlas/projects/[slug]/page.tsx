@@ -22,7 +22,7 @@ export default async function AtlasProject({ params }: { params: Promise<{ slug:
     <ProjectSheet
       site={site}
       p={p}
-      readme={github?.readme ? renderMarkdown(github.readme, { firstHeading: 3 }) : undefined}
+      readme={github?.readme ? renderMarkdown(github.readme, { firstHeading: 3, remoteImagesAsLinks: true }) : undefined}
       features={github?.features ?? []}
     />
   )
