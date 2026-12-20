@@ -63,41 +63,41 @@
       "homepage": "https://github.com/Ale-Newport/AfterFall/releases/latest",
       "description": "Open-source 3D survival game in Unity 6: scavenge, build, smelt, restore power, automate production and grow a colony. Deterministic C# simulation with 130+ headless tests.",
       "createdAt": "2026-11-07T10:40:43Z",
-      "pushedAt": "2026-12-19T17:05:30Z",
+      "pushedAt": "2026-12-20T09:14:32Z",
       "updatedAt": "2026-12-18T20:40:55Z",
       "language": "C#",
       "languages": [
         {
           "name": "C#",
-          "share": 0.9338
+          "share": 0.9397
         },
         {
           "name": "Python",
-          "share": 0.0522
-        },
-        {
-          "name": "HLSL",
-          "share": 0.0041
-        },
-        {
-          "name": "ShaderLab",
-          "share": 0.0032
+          "share": 0.047
         },
         {
           "name": "HTML",
-          "share": 0.0031
+          "share": 0.0037
+        },
+        {
+          "name": "HLSL",
+          "share": 0.0035
+        },
+        {
+          "name": "ShaderLab",
+          "share": 0.0028
         },
         {
           "name": "JavaScript",
-          "share": 0.0015
-        },
-        {
-          "name": "C++",
-          "share": 0.0011
+          "share": 0.0013
         },
         {
           "name": "Shell",
           "share": 0.001
+        },
+        {
+          "name": "C++",
+          "share": 0.0009
         }
       ],
       "topics": [
@@ -166,7 +166,7 @@
       "homepage": "https://www.alenewport.com",
       "description": "A developer portfolio you can read, explore and drive through: a scroll-led story that opens onto an explorable 3D island. Next.js, Three.js, Rapier, Cloudflare Workers.",
       "createdAt": "2026-09-07T12:55:18Z",
-      "pushedAt": "2026-12-18T18:17:38Z",
+      "pushedAt": "2026-12-19T18:17:36Z",
       "updatedAt": "2026-11-19T22:36:39Z",
       "language": "TypeScript",
       "languages": [
@@ -2857,5 +2857,5 @@
       "readme": null
     }
   ],
-  "syncedAt": "2026-12-19T18:17:34.371Z"
+  "syncedAt": "2026-12-20T18:17:42.909Z"
 }
